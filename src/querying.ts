@@ -151,11 +151,78 @@ export function findOne(
 ): Element | null {
     const searchedNodes = Array.isArray(nodes) ? nodes : [nodes];
     for (const node of searchedNodes) {
+        if (isTag(node) && isMatch(node)) return node;
+        if (!(shouldRecurse && hasChildren(node))) continue;
+        const { children } = node;
+        if (children.length > 0) {
+            const found = findOneNested(isMatch, children, 1);
+            if (found) return found;
+        }
+    }
+    return null;
+}
+
+/**
+ * `findOne` that recurses for the first levels of nesting only.
+ *
+ * @param isMatch Function to test nodes on.
+ * @param nodes Array of nodes to search.
+ * @param depth Number of levels above `nodes` that were searched recursively.
+ * @returns The first node that passes `isMatch`.
+ */
+function findOneNested(
+    isMatch: (element: Element) => boolean,
+    nodes: AnyNode[],
+    depth: number,
+): Element | null {
+    if (depth > 256) {
+        // One iterator and its `next` per open child list, innermost last, as `for...of` reads them.
+        const root = nodes[Symbol.iterator]();
+        const stack = [{ iterator: root, next: root.next }];
+        let found: Element | null = null;
+        let failure: { error: unknown } | undefined;
+        try {
+            while (stack.length > 0) {
+                // Off the stack while read: `for...of` does not close an iterator whose `next` or result throws.
+                const list = stack.pop() as (typeof stack)[number];
+                const next = Reflect.apply(list.next, list.iterator, []);
+                if (next.done) continue;
+                const node = next.value;
+                stack.push(list);
+                if (isTag(node) && isMatch(node)) {
+                    found = node;
+                    break;
+                }
+                if (!hasChildren(node)) continue;
+                const { children } = node;
+                if (children.length > 0) {
+                    const iterator = children[Symbol.iterator]();
+                    stack.push({ iterator, next: iterator.next });
+                }
+            }
+        } catch (error) {
+            failure = { error };
+        }
+        // Close the open lists innermost first; as with nested `for...of`, the first error wins.
+        while (stack.length > 0) {
+            try {
+                stack.pop()?.iterator.return?.();
+            } catch (error) {
+                failure ??= { error };
+            }
+        }
+        if (failure) throw failure.error;
+        return found;
+    }
+
+    for (const node of nodes) {
         if (isTag(node) && isMatch(node)) {
             return node;
         }
-        if (shouldRecurse && hasChildren(node) && node.children.length > 0) {
-            const found = findOne(isMatch, node.children, true);
+        if (!hasChildren(node)) continue;
+        const { children } = node;
+        if (children.length > 0) {
+            const found = findOneNested(isMatch, children, depth + 1);
             if (found) return found;
         }
     }
