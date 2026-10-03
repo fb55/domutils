@@ -90,6 +90,16 @@ describe("querying", () => {
                 ),
             ).toHaveLength(200_001));
 
+        it("should read lists by index when not recursing", () => {
+            const nodes = [...someDeepNodes.children];
+            Object.defineProperty(nodes, Symbol.iterator, {
+                *value() {},
+            });
+            expect(find(() => true, nodes, false, 1)).toStrictEqual(
+                someDeepNodes.children,
+            );
+        });
+
         it("should respect limit", () =>
             expect(
                 find(

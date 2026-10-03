@@ -31,6 +31,12 @@ describe("traversal", () => {
 
             expect(getSiblings(dom[2])).toHaveLength(4);
         });
+
+        it("returns a root element's siblings in order", () => {
+            const nodes = parseDOM("<p></p>".repeat(3));
+            for (const node of nodes) node.parent = null;
+            expect(getSiblings(nodes[1])).toStrictEqual(nodes);
+        });
     });
 
     describe("hasAttrib", () => {

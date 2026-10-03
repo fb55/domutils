@@ -73,45 +73,54 @@ export function find(
     const result: AnyNode[] = [];
     if (limit <= 0) return result;
 
+    if (!shouldRecurse) {
+        const searchedNodes = Array.isArray(nodes) ? nodes : [nodes];
+        // eslint-disable-next-line unicorn/no-for-loop -- indices and the live length, as the stack below reads them
+        for (let index = 0; index < searchedNodes.length; index++) {
+            const node = searchedNodes[index];
+            if (!isMatch(node)) continue;
+            result.push(node);
+            if (--limit <= 0) break;
+        }
+        return result;
+    }
     /** Stack of the arrays we are looking at. */
     const nodeStack: AnyNode[][] = [Array.isArray(nodes) ? nodes : [nodes]];
     /** Stack of the indices within the arrays. */
     const indexStack = [0];
 
     while (true) {
+        const top = nodeStack.length - 1;
+
         // First, check if the current array has any more elements to look at.
-        if (indexStack[0] >= nodeStack[0].length) {
+        if (indexStack[top] >= nodeStack[top].length) {
             // If we have no more arrays to look at, we are done.
             if (indexStack.length === 1) {
                 return result;
             }
 
             // Otherwise, remove the current array from the stack.
-            nodeStack.shift();
-            indexStack.shift();
+            nodeStack.pop();
+            indexStack.pop();
 
             // Loop back to the start to continue with the next array.
             continue;
         }
 
-        const element = nodeStack[0][indexStack[0]++];
+        const element = nodeStack[top][indexStack[top]++];
 
         if (isMatch(element)) {
             result.push(element);
             if (--limit <= 0) return result;
         }
 
-        if (
-            shouldRecurse &&
-            hasChildren(element) &&
-            element.children.length > 0
-        ) {
+        if (hasChildren(element) && element.children.length > 0) {
             /*
              * Add the children to the stack. We are depth-first, so this is
              * the next array we look at.
              */
-            indexStack.unshift(0);
-            nodeStack.unshift(element.children);
+            indexStack.push(0);
+            nodeStack.push(element.children);
         }
     }
 }
@@ -201,26 +210,28 @@ export function findAll(
     const indexStack = [0];
 
     while (true) {
-        if (indexStack[0] >= nodeStack[0].length) {
+        const top = nodeStack.length - 1;
+
+        if (indexStack[top] >= nodeStack[top].length) {
             if (nodeStack.length === 1) {
                 return result;
             }
 
             // Otherwise, remove the current array from the stack.
-            nodeStack.shift();
-            indexStack.shift();
+            nodeStack.pop();
+            indexStack.pop();
 
             // Loop back to the start to continue with the next array.
             continue;
         }
 
-        const element = nodeStack[0][indexStack[0]++];
+        const element = nodeStack[top][indexStack[top]++];
 
         if (isTag(element) && isMatch(element)) result.push(element);
 
         if (hasChildren(element) && element.children.length > 0) {
-            indexStack.unshift(0);
-            nodeStack.unshift(element.children);
+            indexStack.push(0);
+            nodeStack.push(element.children);
         }
     }
 }
