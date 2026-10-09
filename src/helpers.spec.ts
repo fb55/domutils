@@ -148,6 +148,18 @@ describe("helpers", () => {
             expect(compareDocumentPosition(comment, a)).toBe(2);
             expect(compareDocumentPosition(a, comment)).toBe(4);
         });
+
+        it("reports the order of siblings below a deep chain of ancestors", () => {
+            const depth = 2000;
+            let parent = parseDocument(`${"<div>".repeat(depth)}<p></p><a></a>`)
+                .children[0] as Element;
+            while ((parent.children[0] as Element).name === "div") {
+                parent = parent.children[0] as Element;
+            }
+            const [first, second] = parent.children;
+
+            expect(compareDocumentPosition(second, first)).toBe(4);
+        });
     });
 
     describe("uniqueSort", () => {
