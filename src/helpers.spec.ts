@@ -6,6 +6,7 @@ import {
     removeSubsets,
     uniqueSort,
 } from "./helpers.js";
+import { filter } from "./querying.js";
 
 /**
  * Counts array reads to detect repeated membership scans.
@@ -219,9 +220,10 @@ describe("helpers", () => {
         });
 
         it("removes duplicates from large arrays in linear time", () => {
+            // Distinct attributes, so that the order check below cannot pass by structural equality.
             const detached = Array.from(
                 { length: 1000 },
-                () => new Element("p", {}),
+                (_, index) => new Element("p", { index: String(index) }),
             );
             const reversed = [...detached];
             reversed.reverse();
@@ -230,6 +232,178 @@ describe("helpers", () => {
             // Detached nodes keep their order, and the last occurrence is kept.
             expect(uniqueSort(nodes)).toStrictEqual(reversed);
             expect(reads()).toBeLessThan(10 * nodes.length);
+        });
+
+        it("sorts many nodes of every type into document order", () => {
+            const document = parseDocument(
+                Array.from(
+                    { length: 8 },
+                    (_, index) =>
+                        `<div id=${index}><p>${index}<!--${index}--><a></a></p>${index}</div>`,
+                ).join(""),
+            );
+            const nodes = filter(() => true, document);
+            const reversed = [...nodes];
+            reversed.reverse();
+            expect(uniqueSort(reversed)).toStrictEqual(nodes);
+        });
+
+        it("keeps many nodes of separate trees in input order", () => {
+            const first = filter(
+                () => true,
+                parseDocument("<p></p>".repeat(20)),
+            );
+            const second = filter(
+                () => true,
+                parseDocument("<b></b>".repeat(20)),
+            );
+            const nodes = first.flatMap((node, index) => [node, second[index]]);
+            expect(uniqueSort(nodes)).toStrictEqual(nodes);
+        });
+
+        it("sorts many nodes when their parent no longer lists the last", () => {
+            const document = parseDocument("<p></p>".repeat(32));
+            const nodes = [...document.children];
+            document.children = nodes.slice(0, -1);
+            const listed = Array.from({ length: 31 }, (_, index) => index);
+
+            // `compareDocumentPosition` puts the node its parent does not list first.
+            expect(
+                uniqueSort(nodes).map((node) => nodes.indexOf(node)),
+            ).toStrictEqual([31, ...listed]);
+        });
+
+        it("sorts many nodes when a node no longer lists its only child", () => {
+            const document = parseDocument(
+                `${"<p></p>".repeat(30)}<section><b></b></section>`,
+            );
+            const section = document.children[30] as Element;
+            const nodes = [...document.children, ...section.children];
+            section.children = [];
+            const listed = Array.from({ length: 30 }, (_, index) => index);
+
+            // `compareDocumentPosition` decides this order; here it puts the unlisted child first.
+            expect(
+                uniqueSort(nodes).map((node) => nodes.indexOf(node)),
+            ).toStrictEqual([...listed, 31, 30]);
+        });
+
+        it("sorts many nodes when their parent lists one twice at the end and not the last", () => {
+            const document = parseDocument("<p></p>".repeat(32));
+            const nodes = [...document.children];
+            // Cheerio's `replaceWith` of a node with itself and `append` of a node twice leave this list.
+            document.children = [
+                ...nodes.slice(2, 31),
+                nodes[0],
+                nodes[1],
+                nodes[1],
+            ];
+
+            // Every node is kept once, in the order `compareDocumentPosition` gives.
+            expect(
+                uniqueSort(nodes).map((node) => nodes.indexOf(node)),
+            ).toStrictEqual([
+                31,
+                ...Array.from({ length: 29 }, (_, index) => index + 2),
+                0,
+                1,
+            ]);
+        });
+
+        it("sorts many nodes when their parent lists one that names no parent", () => {
+            const document = parseDocument("<p></p>".repeat(32));
+            const nodes = [...document.children];
+            // The document still lists the node, which no longer names a parent.
+            nodes[0].parent = null;
+            const reversed = [...nodes];
+            reversed.reverse();
+
+            // `compareDocumentPosition` keeps the detached node where the input has it.
+            expect(uniqueSort(reversed)).toStrictEqual([
+                ...nodes.slice(1),
+                nodes[0],
+            ]);
+        });
+
+        it("sorts many nodes when a node lists its ancestor as a child", () => {
+            const document = parseDocument(
+                `<main>${"<p></p>".repeat(29)}<r><s><i></i></s></r></main>`,
+            );
+            const main = document.children[0] as Element;
+            const r = main.children[29] as Element;
+            const s = r.children[0] as Element;
+            const expected = [
+                ...main.children.slice(0, 29),
+                r,
+                s,
+                ...s.children,
+            ];
+            // Cheerio's `$(s).append([r, r])` leaves `r` with its parent and `s` listing it.
+            const children = [...s.children, r];
+            let reads = 0;
+            Object.defineProperty(s, "children", {
+                get() {
+                    if (++reads > 100) throw new Error("Too many reads");
+                    return children;
+                },
+            });
+
+            expect(uniqueSort([r, s, children[0], ...expected])).toStrictEqual(
+                expected,
+            );
+            expect(reads).toBeLessThan(10);
+        });
+
+        it("sorts siblings in linear time", () => {
+            const document = parseDocument("<p></p>".repeat(1000));
+            const [children, reads] = countReads(
+                document.children as Element[],
+            );
+            document.children = children;
+
+            expect(uniqueSort(children)).toHaveLength(1000);
+            expect(reads()).toBeLessThan(10 * 1000);
+        });
+
+        it.each([1000, 2000, 4000])(
+            "reads only the first children of a parent with %i to sort them",
+            (width) => {
+                const document = parseDocument("<p></p>".repeat(width));
+                const nodes = document.children.slice(0, 32);
+                const [children, reads] = countReads(
+                    document.children as Element[],
+                );
+                document.children = children;
+
+                expect(uniqueSort(nodes)).toStrictEqual(nodes);
+                expect(reads()).toBeLessThan(100);
+            },
+        );
+
+        it("does not repeatedly walk shared ancestors", () => {
+            let parent = new Element("div", {});
+            let reads = 0;
+            for (let depth = 0; depth < 1000; depth++) {
+                const ancestor = parent;
+                parent = new Element("div", {});
+                ancestor.children = [parent];
+                Object.defineProperty(parent, "parent", {
+                    get() {
+                        reads++;
+                        return ancestor;
+                    },
+                });
+            }
+            const leaves = Array.from({ length: 1000 }, () => {
+                const leaf = new Element("p", {});
+                leaf.parent = parent;
+                return leaf;
+            });
+            parent.children = leaves;
+
+            expect(uniqueSort(leaves)).toStrictEqual(leaves);
+            // Only the first leaf climbs the chain, reading each of its 1000 links once.
+            expect(reads).toBe(1000);
         });
     });
 });
