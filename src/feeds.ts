@@ -1,4 +1,4 @@
-import { type AnyNode, type Element, isTag } from "domhandler";
+import { type AnyNode, type Element, hasChildren, isTag } from "domhandler";
 import { getElementsByTagName } from "./legacy.js";
 import { textContent } from "./stringify.js";
 
@@ -82,24 +82,49 @@ export interface Feed {
  */
 export function getFeed(document: AnyNode[]): Feed | null {
     const feedRoot = getOneElement(isValidFeed, document);
-
     if (!feedRoot) return null;
-    if (feedRoot.name === "feed") return getAtomFeed(feedRoot);
-    return getRssFeed(feedRoot);
+
+    const isAtom = feedRoot.name === "feed";
+    const itemName = isAtom ? "entry" : "item";
+    // Items are the outermost item elements below the root, in document order.
+    const items: Element[] = [];
+    // One child list and position per open level, searched depth-first.
+    const lists: AnyNode[][] = [feedRoot.children];
+    const indices = [0];
+
+    while (lists.length > 0) {
+        const top = lists.length - 1;
+        if (indices[top] >= lists[top].length) {
+            lists.pop();
+            indices.pop();
+            continue;
+        }
+        const node = lists[top][indices[top]++];
+        if (isTag(node) && node.name === itemName) {
+            items.push(node);
+        } else if (hasChildren(node)) {
+            lists.push(node.children);
+            indices.push(0);
+        }
+    }
+
+    if (isAtom) return getAtomFeed(feedRoot, items);
+    return getRssFeed(feedRoot, items);
 }
 
 /**
  * Parse an Atom feed.
  *
  * @param feedRoot The root of the feed.
+ * @param items The entries of the feed.
  * @returns The parsed feed.
  */
-function getAtomFeed(feedRoot: Element) {
+function getAtomFeed(feedRoot: Element, items: Element[]) {
     const childs = feedRoot.children;
 
     const feed: Feed = {
         type: "atom",
-        items: getElementsByTagName("entry", childs).map((item) => {
+        items: items.map((item) => {
             const { children } = item;
             const entry: FeedItem = { media: getMediaElements(children) };
 
@@ -149,29 +174,28 @@ function getAtomFeed(feedRoot: Element) {
  * Parse a RSS feed.
  *
  * @param feedRoot The root of the feed.
+ * @param items The items of the feed.
  * @returns The parsed feed.
  */
-function getRssFeed(feedRoot: Element) {
+function getRssFeed(feedRoot: Element, items: Element[]) {
     const childs = getOneElement("channel", feedRoot.children)?.children ?? [];
 
     const feed: Feed = {
         type: feedRoot.name.substr(0, 3),
         id: "",
-        items: getElementsByTagName("item", feedRoot.children).map(
-            (item: Element) => {
-                const { children } = item;
-                const entry: FeedItem = { media: getMediaElements(children) };
-                addConditionally(entry, "id", "guid", children);
-                addConditionally(entry, "title", "title", children);
-                addConditionally(entry, "link", "link", children);
-                addConditionally(entry, "description", "description", children);
-                const pubDate =
-                    fetch("pubDate", children) || fetch("dc:date", children);
-                if (pubDate) entry.pubDate = new Date(pubDate);
+        items: items.map((item: Element) => {
+            const { children } = item;
+            const entry: FeedItem = { media: getMediaElements(children) };
+            addConditionally(entry, "id", "guid", children);
+            addConditionally(entry, "title", "title", children);
+            addConditionally(entry, "link", "link", children);
+            addConditionally(entry, "description", "description", children);
+            const pubDate =
+                fetch("pubDate", children) || fetch("dc:date", children);
+            if (pubDate) entry.pubDate = new Date(pubDate);
 
-                return entry;
-            },
-        ),
+            return entry;
+        }),
     };
 
     addConditionally(feed, "title", "title", childs);
