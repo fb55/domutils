@@ -96,6 +96,8 @@ function collectText(
     let end = nodes.length;
     if (end === 0) return "";
     let text = "";
+    // Joining pieces once is faster than `+=` on wide child lists.
+    let parts: string[] | undefined = end > 1024 ? [] : undefined;
     const parents: (AnyNode | undefined)[][] = [];
     const indices: number[] = [];
     // Each list is read up to the length it had when the walk entered it.
@@ -104,7 +106,7 @@ function collectText(
     let index = 0;
     while (true) {
         if (index >= end) {
-            if (depth === 0) return text;
+            if (depth === 0) return parts ? parts.join("") : text;
             nodes = parents[--depth];
             index = indices[depth];
             end = ends[depth];
@@ -114,7 +116,9 @@ function collectText(
         if (current === undefined) continue;
         const result = readNode(current, rule);
         if (typeof result === "string") {
-            text += result;
+            if (parts) {
+                if (result.length > 0) parts.push(result);
+            } else text += result;
         } else if (result.length > 0) {
             if (index < end) {
                 parents[depth] = nodes;
@@ -124,6 +128,7 @@ function collectText(
             nodes = result;
             end = nodes.length;
             index = 0;
+            if (!parts && end > 1024) parts = [text];
         }
     }
 }
