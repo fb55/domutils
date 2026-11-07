@@ -48,12 +48,7 @@ export function getInnerHTML(
  * @returns `node`'s inner text.
  */
 export function getText(node: AnyNode | AnyNode[]): string {
-    if (Array.isArray(node)) return node.map(getText).join("");
-    if (isTag(node))
-        return node.name === "br" ? "\n" : node.children.map(getText).join("");
-    if (isCDATA(node)) return node.children.map(getText).join("");
-    if (isText(node)) return node.data;
-    return "";
+    return collectText(node, "getText");
 }
 
 /**
@@ -65,20 +60,7 @@ export function getText(node: AnyNode | AnyNode[]): string {
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent}
  */
 export function textContent(node: AnyNode | AnyNode[]): string {
-    if (Array.isArray(node)) return node.map(textContent).join("");
-    if (hasChildren(node) && !isComment(node)) {
-        return node.children.map(textContent).join("");
-    }
-    if (isText(node)) return node.data;
-    return "";
-}
-
-function innerTextOfNode(node: AnyNode): string {
-    if (hasChildren(node) && (node.type === ElementType.Tag || isCDATA(node))) {
-        return node.children.map(innerTextOfNode).join("");
-    }
-    if (isText(node)) return node.data;
-    return "";
+    return collectText(node, "textContent");
 }
 
 /**
@@ -91,9 +73,78 @@ function innerTextOfNode(node: AnyNode): string {
  */
 export function innerText(node: AnyNode | AnyNode[]): string {
     if (Array.isArray(node)) return node.map(innerText).join("");
-    if (node.type === ElementType.Root) {
-        // Only expand a top-level document; nested ones hold `<template>` content.
-        return node.children.map(innerTextOfNode).join("");
+    // Only expand a top-level document; nested ones hold `<template>` content.
+    return collectText(
+        node.type === ElementType.Root ? node.children : node,
+        "innerText",
+    );
+}
+
+/**
+ * Concatenates the text of `node` and its descendants.
+ *
+ * @param node Node or nodes to read; holes in sparse arrays are skipped.
+ * @param rule The text function whose rules apply to each node.
+ * @returns The text of `node`.
+ */
+function collectText(
+    node: AnyNode | (AnyNode | undefined)[],
+    rule: TextRule,
+): string {
+    let nodes = Array.isArray(node) ? node : readNode(node, rule);
+    if (typeof nodes === "string") return nodes;
+    let end = nodes.length;
+    if (end === 0) return "";
+    let text = "";
+    const parents: (AnyNode | undefined)[][] = [];
+    const indices: number[] = [];
+    // Each list is read up to the length it had when the walk entered it.
+    const ends: number[] = [];
+    let depth = 0;
+    let index = 0;
+    while (true) {
+        if (index >= end) {
+            if (depth === 0) return text;
+            nodes = parents[--depth];
+            index = indices[depth];
+            end = ends[depth];
+            continue;
+        }
+        const current = nodes[index++];
+        if (current === undefined) continue;
+        const result = readNode(current, rule);
+        if (typeof result === "string") {
+            text += result;
+        } else if (result.length > 0) {
+            if (index < end) {
+                parents[depth] = nodes;
+                indices[depth] = index;
+                ends[depth++] = end;
+            }
+            nodes = result;
+            end = nodes.length;
+            index = 0;
+        }
     }
-    return innerTextOfNode(node);
+}
+
+type TextRule = "getText" | "textContent" | "innerText";
+
+/**
+ * @param node Node to read.
+ * @param rule The text function whose rules apply.
+ * @returns The text of `node` itself, or the children its text is made of.
+ */
+function readNode(node: AnyNode, rule: TextRule): string | AnyNode[] {
+    if (isText(node)) return node.data;
+    if (rule === "getText") {
+        if (isTag(node)) return node.name === "br" ? "\n" : node.children;
+        return isCDATA(node) ? node.children : "";
+    }
+    if (rule === "textContent") {
+        return !isComment(node) && hasChildren(node) ? node.children : "";
+    }
+    return (node.type === ElementType.Tag || isCDATA(node)) && hasChildren(node)
+        ? node.children
+        : "";
 }
