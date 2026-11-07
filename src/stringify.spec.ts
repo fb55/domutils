@@ -63,6 +63,18 @@ describe("stringify", () => {
             });
             expect(textContent(paragraph)).toBe("AC");
         });
+
+        it.each([
+            ["at the start", "", ""],
+            ["after earlier text", "<p>before</p>", "before"],
+        ])("Joins the text of a wide child list %s", (_, before, text) => {
+            const items = Array.from({ length: 1100 }, (_, index) => index);
+            const document = parseDocument(
+                `${before}<div>${items.map((index) => `<b>${index}</b>`).join("")}</div>`,
+            );
+            const nodes = before ? document.children : document.children[0];
+            expect(textContent(nodes)).toBe(text + items.join(""));
+        });
     });
 
     describe("innerText", () => {
