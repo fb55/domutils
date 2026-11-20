@@ -292,9 +292,12 @@ function fetch(
     where: AnyNode | AnyNode[],
     shouldRecurse = false,
 ): string {
-    return textContent(
+    const text = textContent(
         getElementsByTagName(tagName, where, shouldRecurse, 1),
-    ).trim();
+    );
+    const trimmed = text.trim();
+    // A trimmed string can share the memory of the whole text; copy it.
+    return trimmed.length === text.length ? trimmed : ` ${trimmed}`.slice(1);
 }
 
 /**
