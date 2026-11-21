@@ -48,6 +48,19 @@ describe("helpers", () => {
             expect(reads).toBeLessThan(3000);
         });
 
+        it("does not walk the ancestors of a single node", () => {
+            const leaf = new Element("p", {});
+            let reads = 0;
+            Object.defineProperty(leaf, "parent", {
+                get() {
+                    reads++;
+                    return new Element("div", {});
+                },
+            });
+            expect(removeSubsets([leaf])).toStrictEqual([leaf]);
+            expect(reads).toBe(0);
+        });
+
         const dom = parseDocument("<div><p><span></span></p><p></p></div>")
             .children[0] as Element;
 

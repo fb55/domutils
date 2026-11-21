@@ -9,6 +9,8 @@ import { type AnyNode, hasChildren, type ParentNode } from "domhandler";
  * @returns Remaining nodes that aren't contained by other nodes.
  */
 export function removeSubsets(nodes: AnyNode[]): AnyNode[] {
+    // A single node cannot be inside another member.
+    if (nodes.length < 2) return nodes;
     // Iterating the set also drops repeats, keeping the first occurrence.
     const members = new Set(nodes);
     // Ancestors already walked, and whether they are inside a member.
