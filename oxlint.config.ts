@@ -1,5 +1,7 @@
 import { builtinModules } from "node:module";
+
 import { defineConfig } from "oxlint";
+
 import manifest from "./package.json" with { type: "json" };
 
 const dependencyGroups: {
@@ -159,6 +161,7 @@ export default defineConfig({
         "typescript/no-import-type-side-effects": "error",
         "typescript/no-invalid-void-type": "error",
         "typescript/no-namespace": "error",
+        "typescript/no-non-null-assertion": "error",
         "typescript/no-require-imports": "error",
         "typescript/no-restricted-types": "error",
         "typescript/no-var-requires": "error",
@@ -188,9 +191,7 @@ export default defineConfig({
             "no-ternary",
             "no-nested-ternary",
             "unicorn/no-nested-ternary",
-            "no-await-in-loop",
             "promise/avoid-new",
-            "promise/prefer-await-to-then",
             "node/no-sync",
             "import/no-nodejs-modules",
         ),
@@ -214,7 +215,7 @@ export default defineConfig({
             "vitest/prefer-lowercase-title",
             "vitest/padding-around-test-blocks",
         ),
-        // Keep the existing import and export order and module structure.
+        // Oxfmt orders imports. Leave export order and module structure to each file.
         ...off(
             "sort-imports",
             "import/consistent-type-specifier-style",
@@ -225,37 +226,25 @@ export default defineConfig({
         ),
         // The formatter writes hex digits in lowercase.
         ...off("unicorn/number-literal-case"),
-        // TypeScript has the types (and infers them for readonly values and assertions).
+        // TypeScript declares types for parameters, returns, yields, and throws.
         ...off(
             "jsdoc/require-param-type",
             "jsdoc/require-returns-type",
-            "jsdoc/require-returns",
             "jsdoc/require-yields-type",
             "jsdoc/require-throws-type",
-            "typescript/prefer-readonly-parameter-types",
-            "typescript/no-unsafe-type-assertion",
         ),
-        // Method signatures, mapped types, `{}` and type aliases are chosen for how they check and infer.
-        ...off(
-            "typescript/method-signature-style",
-            "typescript/consistent-indexed-object-style",
-            "typescript/consistent-type-definitions",
-            "typescript/ban-types",
-            "no-redeclare",
-        ),
-        // Functions converting values declare the types they convert.
-        ...off("unicorn/prefer-native-coercion-functions"),
+        // Keep existing parameter types.
+        ...off("typescript/prefer-readonly-parameter-types"),
         // Keep Vitest's explicit imports and direct assertions.
         ...off(
             "vitest/prefer-expect-assertions",
             "vitest/no-importing-vitest-globals",
             "vitest/prefer-describe-function-title",
         ),
-        // Existing suites share setup and use structural and truthiness assertions.
+        // Existing suites share setup and use structural assertions.
         ...off(
             "vitest/no-hooks",
             "vitest/prefer-strict-equal",
-            "vitest/prefer-strict-boolean-matchers",
             "vitest/max-expects",
             "vitest/prefer-to-be-truthy",
             "vitest/prefer-to-be-falsy",
@@ -342,10 +331,11 @@ export default defineConfig({
             },
         },
         {
-            // Test helpers use inferred return types, mock types, and local type guards.
+            // Test helpers use inferred return types, mock types, and fixture casts.
             files: ["**/*.spec.ts"],
             rules: off(
                 "typescript/explicit-function-return-type",
+                "typescript/no-unsafe-type-assertion",
                 "vitest/require-mock-type-parameters",
                 "unicorn/consistent-function-scoping",
             ),

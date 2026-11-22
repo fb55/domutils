@@ -5,6 +5,6 @@ export default defineConfig({
     tabWidth: 4,
     singleQuote: false,
     trailingComma: "all",
-    sortImports: false,
+    sortImports: true,
     sortPackageJson: true,
 });
