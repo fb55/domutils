@@ -131,7 +131,7 @@ export function compareDocumentPosition(
     return DocumentPosition.PRECEDING;
 }
 
-/* oxlint-disable no-labels, max-depth -- The linear sort keeps its walk over the ancestors and its labeled exits in one function. */
+/* oxlint-disable no-labels, max-depth, typescript/no-unsafe-type-assertion -- The linear sort keeps its walk over the ancestors and its labeled exits in one function, and reads back the nodes and positions it stored in `lastIndex`. */
 /**
  * Sort an array of nodes based on their relative position in the document,
  * removing any duplicate nodes. If the array contains nodes that do not belong
@@ -277,4 +277,4 @@ export function uniqueSort<T extends AnyNode>(nodes: T[]): T[] {
 
     return nodes;
 }
-/* oxlint-enable no-labels, max-depth */
+/* oxlint-enable no-labels, max-depth, typescript/no-unsafe-type-assertion */

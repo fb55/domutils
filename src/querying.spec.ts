@@ -8,6 +8,7 @@ import {
 } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
+
 import { existsOne, filter, find, findAll, findOne } from "./querying.js";
 
 /**
@@ -201,7 +202,7 @@ describe("querying", () => {
                 visited++;
                 return node.name === "p";
             }, nodes);
-            expect(found).toBeTruthy();
+            expect(found).toHaveProperty("name", "p");
             expect(visited).toBe(20_001);
         });
 
@@ -348,7 +349,7 @@ describe("querying", () => {
                     someDeepNodes.children,
                     true,
                 ),
-            ).toBeTruthy());
+            ).toHaveProperty("name", "p"));
 
         it("should not find elements in children if recurse is false", () =>
             expect(
@@ -372,7 +373,7 @@ describe("querying", () => {
                 visited++;
                 return node.name === "p";
             }, nodes);
-            expect(isFound).toBeTruthy();
+            expect(isFound).toBe(true);
             expect(visited).toBe(20_001);
         });
 
@@ -419,7 +420,7 @@ describe("querying", () => {
         it("should find elements", () =>
             expect(
                 existsOne((element) => element.name === "body", manyNodesWide),
-            ).toBeTruthy());
+            ).toBe(true));
 
         it("should find elements in children", () =>
             expect(
@@ -427,9 +428,9 @@ describe("querying", () => {
                     (element) => element.name === "div",
                     manyNodesWide.children,
                 ),
-            ).toBeTruthy());
+            ).toBe(true));
 
         it("should return `false` if nothing is found", () =>
-            expect(existsOne(() => false, manyNodesWide)).toBeFalsy());
+            expect(existsOne(() => false, manyNodesWide)).toBe(false));
     });
 });

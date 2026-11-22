@@ -185,6 +185,7 @@ function findOneNested(
         try {
             while (stack.length > 0) {
                 // Off the stack while read: `for...of` does not close an iterator whose `next` or result throws.
+                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The loop condition keeps the stack non-empty.
                 const list = stack.pop() as (typeof stack)[number];
                 const next = Reflect.apply(list.next, list.iterator, []);
                 // oxlint-disable-next-line typescript/strict-boolean-expressions -- `for...of` treats a missing `done` as false.
@@ -241,7 +242,6 @@ function findOneNested(
  * @param nodes Array of nodes to search.
  * @returns Whether a tree of nodes contains at least one node passing the test.
  */
-// Preserve the existing exported function name.
 export function existsOne(
     isMatch: (element: Element) => boolean,
     nodes: AnyNode[] | ParentNode,
