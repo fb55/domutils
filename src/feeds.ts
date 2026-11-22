@@ -216,6 +216,7 @@ function getAtomFeedAuthorEmail(nodes: AnyNode[]): string | undefined {
             if (name === "author") {
                 if (children !== nodes) {
                     const email = getAuthorEmail(node);
+                    // oxlint-disable-next-line max-depth -- The author search walks its own explicit stack in one loop.
                     if (email) return email;
                 }
                 continue;
@@ -370,7 +371,7 @@ function getOneElement(
     return getElementsByTagName(tagName, node, true, 1)[0];
 }
 
-// eslint-disable-next-line unicorn/prefer-https -- RFC 4287 spells this relation with HTTP.
+// RFC 4287 spells this relation with HTTP.
 const ATOM_ALTERNATE = "http://www.iana.org/assignments/relation/alternate";
 
 /**

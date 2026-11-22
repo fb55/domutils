@@ -131,6 +131,7 @@ export function compareDocumentPosition(
     return DocumentPosition.PRECEDING;
 }
 
+/* oxlint-disable no-labels, max-depth -- The linear sort keeps its walk over the ancestors and its labeled exits in one function. */
 /**
  * Sort an array of nodes based on their relative position in the document,
  * removing any duplicate nodes. If the array contains nodes that do not belong
@@ -144,7 +145,7 @@ export function uniqueSort<T extends AnyNode>(nodes: T[]): T[] {
     // Keep the last occurrence of each node, as `includes(node, index + 1)` did; `filter` skips holes.
     const lastIndex = new Map<AnyNode, number | AnyNode | null>();
     for (let index = 0; index < nodes.length; index++) {
-        // eslint-disable-next-line unicorn/no-computed-property-existence-check -- `Reflect.has` makes uniqueSort up to 2.9 times slower.
+        // `Reflect.has` makes uniqueSort up to 2.9 times slower.
         if (index in nodes) lastIndex.set(nodes[index], index);
     }
     nodes = nodes.filter((node, index) => lastIndex.get(node) === index);
@@ -276,3 +277,4 @@ export function uniqueSort<T extends AnyNode>(nodes: T[]): T[] {
 
     return nodes;
 }
+/* oxlint-enable no-labels, max-depth */

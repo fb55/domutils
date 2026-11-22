@@ -75,7 +75,7 @@ export function find(
 
     if (!shouldRecurse) {
         const searchedNodes = Array.isArray(nodes) ? nodes : [nodes];
-        // eslint-disable-next-line unicorn/no-for-loop -- indices and the live length, as the stack below reads them
+        // oxlint-disable-next-line typescript/prefer-for-of -- indices and the live length, as the stack below reads them
         for (let index = 0; index < searchedNodes.length; index++) {
             const node = searchedNodes[index];
             if (!isMatch(node)) continue;
@@ -178,6 +178,7 @@ function findOneNested(
     if (depth > 256) {
         // One iterator and its `next` per open child list, innermost last, as `for...of` reads them.
         const root = nodes[Symbol.iterator]();
+        // oxlint-disable-next-line typescript/unbound-method -- `next` is read once and called on its iterator, as `for...of` does.
         const stack = [{ iterator: root, next: root.next }];
         let found: Element | null = null;
         let failure: { error: unknown } | undefined;
@@ -186,6 +187,7 @@ function findOneNested(
                 // Off the stack while read: `for...of` does not close an iterator whose `next` or result throws.
                 const list = stack.pop() as (typeof stack)[number];
                 const next = Reflect.apply(list.next, list.iterator, []);
+                // oxlint-disable-next-line typescript/strict-boolean-expressions -- `for...of` treats a missing `done` as false.
                 if (next.done) continue;
                 const node = next.value;
                 stack.push(list);
@@ -197,6 +199,7 @@ function findOneNested(
                 const { children } = node;
                 if (children.length > 0) {
                     const iterator = children[Symbol.iterator]();
+                    // oxlint-disable-next-line typescript/unbound-method -- `next` is read once and called on its iterator, as `for...of` does.
                     stack.push({ iterator, next: iterator.next });
                 }
             }
@@ -238,7 +241,7 @@ function findOneNested(
  * @param nodes Array of nodes to search.
  * @returns Whether a tree of nodes contains at least one node passing the test.
  */
-// eslint-disable-next-line unicorn/consistent-boolean-name -- Preserve the existing exported function name.
+// Preserve the existing exported function name.
 export function existsOne(
     isMatch: (element: Element) => boolean,
     nodes: AnyNode[] | ParentNode,
