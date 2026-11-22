@@ -137,6 +137,7 @@ describe("querying", () => {
         it("should read lists by index when not recursing", () => {
             const nodes = [...someDeepNodes.children];
             Object.defineProperty(nodes, Symbol.iterator, {
+                // oxlint-disable-next-line no-empty-function -- An iterator that yields nothing.
                 *value() {},
             });
             expect(find(() => true, nodes, false, 1)).toStrictEqual(
@@ -231,9 +232,11 @@ describe("querying", () => {
             const error = new Error("callback");
             for (const depth of [1, 300]) {
                 const isMatch = (element: Element) => {
+                    // oxlint-disable-next-line vitest/no-conditional-in-test -- The callback throws on one element only.
                     if (element.name === "p") throw error;
                     return false;
                 };
+                // oxlint-disable-next-line no-empty-function -- Leave the iterators unchanged.
                 expect(findOneLogged(depth, isMatch, () => {})).toEqual({
                     result: error,
                     log: ["c", "b", "a"],
@@ -265,6 +268,7 @@ describe("querying", () => {
                             depth,
                             () => false,
                             (iterator, name) => {
+                                // oxlint-disable-next-line vitest/no-conditional-in-test -- Patch one list only.
                                 if (name === "c") patch(iterator);
                             },
                         ),
@@ -279,6 +283,7 @@ describe("querying", () => {
                     depth,
                     (element) => element.name === "p",
                     (iterator, name) => {
+                        // oxlint-disable-next-line typescript/unbound-method -- Called with its iterator through the wrapper below.
                         const close = iterator.return;
                         iterator.return = () => {
                             close?.();
@@ -299,6 +304,7 @@ describe("querying", () => {
                         depth,
                         () => false,
                         (iterator) => {
+                            // oxlint-disable-next-line typescript/unbound-method -- The test only replaces properties of `next`.
                             const { next } = iterator;
                             // `for...of` calls `next` itself, not its `call` property.
                             Object.defineProperty(next, "call", {
@@ -396,6 +402,7 @@ describe("querying", () => {
             const nodes = parseDocument("<a></a>");
             const [appended] = parseDocument("<b></b>").children;
             const isFound = existsOne((element) => {
+                // oxlint-disable-next-line vitest/no-conditional-in-test -- Append once, while visiting the first element.
                 if (element.name === "a") nodes.children.push(appended);
                 return element.name === "b";
             }, nodes);

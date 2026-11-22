@@ -306,6 +306,7 @@ describe("manipulation", () => {
         ])("$name should skip moving a node into itself", ({ move }) => {
             const html =
                 "<h1></h1><div><section><b></b><p>x</p><em></em></section></div><h2></h2>";
+            // oxlint-disable-next-line no-underscore-dangle -- `document` names the browser global.
             const document_ = parseDocument(html);
             const [h1, div, h2] = document_.children as Element[];
             const section = div.children[0] as Element;
@@ -325,6 +326,7 @@ describe("manipulation", () => {
                 expect(previous.next).toBe(node);
                 expect(next.prev).toBe(node);
             }
+            // oxlint-disable-next-line typescript/no-deprecated -- Compare the serialized document with its source.
             expect(getOuterHTML(document_)).toBe(html);
         });
 

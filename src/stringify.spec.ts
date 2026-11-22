@@ -68,10 +68,12 @@ describe("stringify", () => {
             ["at the start", "", ""],
             ["after earlier text", "<p>before</p>", "before"],
         ])("Joins the text of a wide child list %s", (_, before, text) => {
+            // oxlint-disable-next-line no-shadow -- Neither callback reads its first argument.
             const items = Array.from({ length: 1100 }, (_, index) => index);
             const document = parseDocument(
                 `${before}<div>${items.map((index) => `<b>${index}</b>`).join("")}</div>`,
             );
+            // oxlint-disable-next-line vitest/no-conditional-in-test -- Without earlier text, the list is passed on its own.
             const nodes = before ? document.children : document.children[0];
             expect(textContent(nodes)).toBe(text + items.join(""));
         });

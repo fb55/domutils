@@ -18,6 +18,7 @@ describe("own attributes", () => {
     it("does not match inherited attributes in legacy queries", () => {
         const element = new Element(
             "div",
+            // oxlint-disable-next-line typescript/no-unsafe-argument -- An attribute record whose attributes are all inherited.
             Object.create({ id: "inherited", class: "inherited" }),
         );
         expect(getAttributeValue(element, "id")).toBeUndefined();
@@ -30,6 +31,7 @@ describe("own attributes", () => {
         const element = new Element("div", {});
         const predicate = vi.fn(() => false);
         getElements({ toString: predicate }, [element], true);
+        // oxlint-disable-next-line unicorn/no-useless-undefined -- The predicate receives an explicit `undefined`.
         expect(predicate).toHaveBeenCalledExactlyOnceWith(undefined);
         expect(getElements({ toString: undefined }, [element], true)).toEqual([
             element,
