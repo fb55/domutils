@@ -35,7 +35,8 @@ export function getInnerHTML(
     options?: DomSerializerOptions,
 ): string {
     return hasChildren(node)
-        ? node.children.map((node) => getOuterHTML(node, options)).join("")
+        ? // oxlint-disable-next-line no-shadow, typescript/no-deprecated -- Keep the legacy serializer call and its child parameter.
+          node.children.map((node) => getOuterHTML(node, options)).join("")
         : "";
 }
 
