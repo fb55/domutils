@@ -20,7 +20,9 @@ function parseHtml(xml: string) {
 }
 
 describe("getFeed", () => {
+    // oxlint-disable-next-line vitest/prefer-each -- Discover the feed fixtures from disk.
     for (const name of fs.readdirSync(documents)) {
+        // oxlint-disable-next-line vitest/consistent-test-it, vitest/valid-title -- Use test throughout the feed suite and keep the fixture filename as its snapshot title.
         test(name, async () => {
             const file = await fs.promises.readFile(
                 path.join(documents, name),
@@ -33,6 +35,7 @@ describe("getFeed", () => {
         });
     }
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("treats a nested item as part of the outer one", () => {
         const n = 100;
         const xml = `<rss><channel>${"<item><title>i</title>".repeat(n)}${'<media:content url="u" />'.repeat(n)}${"</item>".repeat(n)}</channel></rss>`;
@@ -42,6 +45,7 @@ describe("getFeed", () => {
         expect(feed?.items[0].media).toHaveLength(n);
     });
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("takes the outermost items in HTML mode", () => {
         // In HTML mode, the unclosed metadata element contains the items.
         const xml =
@@ -57,6 +61,7 @@ describe("getFeed", () => {
 });
 
 describe("getFeed Atom link", () => {
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("takes the first alternate link in either spelling", () => {
         // RFC 4287 spells this relation with HTTP.
         const xml = `<feed><link rel="http://www.iana.org/assignments/relation/alternate" href="a"/><link rel="alternate" href="b"/></feed>`;
@@ -64,6 +69,7 @@ describe("getFeed Atom link", () => {
         expect(feed?.link).toBe("a");
     });
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("falls back to the first direct link", () => {
         const xml = `<feed><entry><link rel="alternate" href="b"/></entry><link rel="self" href="a"/><link rel="edit" href="c"/></feed>`;
         const feed = getFeed(parseDocument(xml, { xmlMode: true }).children);
@@ -77,6 +83,7 @@ describe("getFeed Atom author", () => {
     const entry =
         "<entry><id>urn:example:entry</id><title>Entry</title><updated>2026-01-01T00:00:00Z</updated><author><name>Entry author</name><email>entry@example.com</email></author></entry>";
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test.each([
         ["contributor", contributor],
         ["entry author", entry],
@@ -87,6 +94,7 @@ describe("getFeed Atom author", () => {
         expect(feed?.author).toBe("feed@example.com");
     });
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test.each([
         ["contributor", contributor],
         ["entry author", entry],
@@ -100,10 +108,12 @@ describe("getFeed Atom author", () => {
         },
     );
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("does not promote an entry author when the feed has no author", () => {
         expect(parseAtom(entry)).not.toHaveProperty("author");
     });
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("takes the first non-empty email among direct feed authors", () => {
         const feed = parseAtom(
             "<author><name>No email</name></author><author><name>Empty</name><email> </email></author><author><name>First</name><email>first@example.com</email></author><author><name>Second</name><email>second@example.com</email></author>",
@@ -111,12 +121,14 @@ describe("getFeed Atom author", () => {
         expect(feed?.author).toBe("first@example.com");
     });
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("keeps an embedded feed's author on that feed", () => {
         const xml =
             '<related xmlns="urn:example"><feed xmlns="http://www.w3.org/2005/Atom"><author><email>other@example.com</email></author></feed></related>';
         expect(parseAtom(xml)).not.toHaveProperty("author");
     });
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("finds a direct feed author after a self-closing tag in HTML mode", () => {
         const author =
             "<author><name>Feed author</name><email>feed@example.com</email></author>";
@@ -151,6 +163,7 @@ describe("getFeed Atom author", () => {
         ).toBe("feed@example.com");
     });
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("finds an author's email after a self-closing tag in HTML mode", () => {
         const author =
             "<author><name>A</name><uri/><email>a@b</email></author>";
@@ -181,6 +194,7 @@ describe("getFeed Atom author", () => {
 });
 
 describe("getFeed Atom pubDate", () => {
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("prefers published to the later entry update", () => {
         const xml =
             "<feed><updated>2024-06-10T12:00:00Z</updated><entry><updated>2024-06-09T12:00:00Z</updated><published>2024-01-02T03:04:05Z</published></entry><entry><published> </published><updated>2024-06-08T12:00:00Z</updated></entry><entry><content><published>2024-01-02T03:04:05Z</published></content></entry></feed>";
@@ -196,6 +210,7 @@ describe("getFeed Atom pubDate", () => {
         expect(feed?.updated).toEqual(new Date("2024-06-10T12:00:00Z"));
     });
 
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("reads published when the entry has no updated element", () => {
         const xml =
             "<feed><entry><published>2024-01-02T03:04:05Z</published></entry></feed>";
@@ -207,6 +222,7 @@ describe("getFeed Atom pubDate", () => {
 });
 
 describe("getFeed media content", () => {
+    // oxlint-disable-next-line vitest/consistent-test-it -- Use the same test function as the fixture cases.
     test("preserves fractional rates and durations", () => {
         const xml = `<rss><channel><item><media:content bitrate="128.5" framerate="29.97" samplingrate="44.1" duration="185.25" fileSize="12345" channels="2" height="720" width="1280"/></item></channel></rss>`;
 
@@ -214,6 +230,7 @@ describe("getFeed media content", () => {
             ?.items[0].media[0];
 
         // Entries, so that the property order is checked too.
+        // oxlint-disable-next-line vitest/no-conditional-in-test -- A missing media entry produces an empty array for the comparison.
         expect(Object.entries(media ?? {})).toEqual(
             Object.entries({
                 medium: undefined,

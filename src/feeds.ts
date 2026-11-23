@@ -126,6 +126,7 @@ export function getFeed(document: AnyNode[]): Feed | null {
  * @param items The entries of the feed.
  * @returns The parsed feed.
  */
+// oxlint-disable-next-line typescript/explicit-function-return-type -- Infer the return type from the typed feed object.
 function getAtomFeed(feedRoot: Element, items: Element[]) {
     const childs = feedRoot.children;
 
@@ -274,10 +275,12 @@ function getAuthorEmail(author: Element): string {
  * @param items The items of the feed.
  * @returns The parsed feed.
  */
+// oxlint-disable-next-line typescript/explicit-function-return-type -- Infer the return type from the typed feed object.
 function getRssFeed(feedRoot: Element, items: Element[]) {
     const childs = getOneElement("channel", feedRoot.children)?.children ?? [];
 
     const feed: Feed = {
+        // oxlint-disable-next-line unicorn/prefer-string-slice, typescript/no-deprecated -- Keep the existing feed type extraction.
         type: feedRoot.name.substr(0, 3),
         id: "",
         items: items.map((item: Element) => {
@@ -334,6 +337,7 @@ function getMediaElements(where: AnyNode[]): FeedItemMedia[] {
         const media: FeedItemMedia = {
             // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Preserve unrecognized medium values from feeds.
             medium: attribs["medium"] as FeedItemMediaMedium | undefined,
+            // oxlint-disable-next-line no-implicit-coercion -- Preserve truthiness for the isDefault attribute.
             isDefault: !!attribs["isDefault"],
         };
 
@@ -437,6 +441,7 @@ function trimCopy(text: string): string {
  * @param where Element to search for the property.
  * @param shouldRecurse Whether to recurse into child nodes.
  */
+// oxlint-disable-next-line typescript/explicit-function-return-type -- This helper only updates the target object.
 function addConditionally<Key extends PropertyKey>(
     object: Partial<Record<Key, string>>,
     property: Key,
@@ -454,6 +459,7 @@ function addConditionally<Key extends PropertyKey>(
  * @param value The name of the element to check.
  * @returns Whether an element is a feed root node.
  */
+// oxlint-disable-next-line typescript/explicit-function-return-type -- Infer the boolean result from the membership check.
 function isValidFeed(value: string) {
     return ["rss", "feed", "rdf:RDF"].includes(value);
 }
