@@ -1,4 +1,4 @@
-import { type AnyNode, type Element, isTag } from "domhandler";
+import { type AnyNode, type Element, hasChildren, isTag } from "domhandler";
 import { getElementsByTagName } from "./legacy.js";
 import { textContent } from "./stringify.js";
 
@@ -139,14 +139,67 @@ function getAtomFeed(feedRoot: Element) {
         feed.updated = new Date(updated);
     }
 
-    const authorChildren = getElementsByTagName(
-        "author",
-        childs,
-        false,
-    ).flatMap((author) => author.children);
-    addConditionally(feed, "author", "email", authorChildren);
+    const author = getAtomFeedAuthorEmail(childs);
+    if (author) {
+        feed.author = author;
+    }
 
     return feed;
+}
+
+/**
+ * Get the email of the feed's author: the first direct feed author with an
+ * email, else the first author with one inside the feed's other elements.
+ *
+ * In HTML mode, an element written self-closing, such as
+ * `<category term="x"/>`, stays open around the elements after it, so the
+ * feed's author can end up inside it. Authors of entries and of embedded
+ * feeds, and authors inside authors, are never used.
+ *
+ * @param nodes Children of the feed.
+ * @returns The email, if any.
+ */
+function getAtomFeedAuthorEmail(nodes: AnyNode[]): string | undefined {
+    for (const node of nodes) {
+        if (!isTag(node) || node.name !== "author") continue;
+        const email = fetch("email", node.children);
+        if (email) return email;
+    }
+
+    const stack: { children: AnyNode[]; index: number }[] = [];
+    let children = nodes;
+    let index = 0;
+    while (true) {
+        if (index === children.length) {
+            const frame = stack.pop();
+            if (!frame) return undefined;
+            ({ children, index } = frame);
+            continue;
+        }
+
+        const node = children[index++];
+        if (isTag(node)) {
+            const { name } = node;
+            if (name === "entry" || name === "feed") continue;
+            if (name === "author") {
+                if (children !== nodes) {
+                    const email = fetch("email", node.children);
+                    if (email) return email;
+                }
+                continue;
+            }
+        } else if (!hasChildren(node)) {
+            continue;
+        }
+
+        const descendants = node.children;
+        if (descendants.length === 0) continue;
+
+        // Save the scan only when there are siblings left to visit.
+        if (index < children.length) stack.push({ children, index });
+        children = descendants;
+        index = 0;
+    }
 }
 
 /**

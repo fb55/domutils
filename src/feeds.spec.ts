@@ -78,11 +78,53 @@ describe("getFeed Atom author", () => {
         expect(parseAtom(entry)).not.toHaveProperty("author");
     });
 
-    test("takes the first email among direct feed authors", () => {
+    test("takes the first non-empty email among direct feed authors", () => {
         const feed = parseAtom(
-            "<author><name>No email</name></author><author><name>First</name><email>first@example.com</email></author><author><name>Second</name><email>second@example.com</email></author>",
+            "<author><name>No email</name></author><author><name>Empty</name><email> </email></author><author><name>First</name><email>first@example.com</email></author><author><name>Second</name><email>second@example.com</email></author>",
         );
         expect(feed?.author).toBe("first@example.com");
+    });
+
+    test("keeps an embedded feed's author on that feed", () => {
+        const xml =
+            '<related xmlns="urn:example"><feed xmlns="http://www.w3.org/2005/Atom"><author><email>other@example.com</email></author></feed></related>';
+        expect(parseAtom(xml)).not.toHaveProperty("author");
+    });
+
+    test("finds a direct feed author after a self-closing tag in HTML mode", () => {
+        const author =
+            "<author><name>Feed author</name><email>feed@example.com</email></author>";
+        const parseHtml = (xml: string) =>
+            getFeed(parseDocument(xml, { xmlMode: false }).children);
+
+        expect(
+            parseHtml(`<feed><category term="x"/>${author}${entry}</feed>`)
+                ?.author,
+        ).toBe("feed@example.com");
+        expect(
+            parseHtml(`<feed><category term="x"/>${entry}${author}</feed>`)
+                ?.author,
+        ).toBe("feed@example.com");
+
+        // An entry's author stays the entry's, however deep it is.
+        expect(
+            parseHtml(
+                `<feed><category term="x"/><entry><category term="y"/>${author}</entry></feed>`,
+            ),
+        ).not.toHaveProperty("author");
+        // An author inside an author is not the feed's.
+        expect(
+            parseHtml(
+                `<feed><author><name>No email</name>${author}</author></feed>`,
+            ),
+        ).not.toHaveProperty("author");
+
+        // A direct author still comes before one inside another element.
+        const wrapped = `<feed><wrapper><author><email>wrapped@example.com</email></author></wrapper>${author}</feed>`;
+        expect(parseHtml(wrapped)?.author).toBe("feed@example.com");
+        expect(
+            getFeed(parseDocument(wrapped, { xmlMode: true }).children)?.author,
+        ).toBe("feed@example.com");
     });
 });
 
