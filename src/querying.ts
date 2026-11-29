@@ -243,11 +243,7 @@ export function existsOne(
     isMatch: (element: Element) => boolean,
     nodes: AnyNode[] | ParentNode,
 ): boolean {
-    return (Array.isArray(nodes) ? nodes : [nodes]).some(
-        (node) =>
-            (isTag(node) && isMatch(node)) ||
-            (hasChildren(node) && existsOne(isMatch, node.children)),
-    );
+    return findOne(isMatch, nodes) !== null;
 }
 
 /**

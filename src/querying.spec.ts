@@ -358,6 +358,57 @@ describe("querying", () => {
     });
 
     describe("existsOne", () => {
+        it("searches deeply nested nodes without overflowing", () => {
+            const nodes = parseDocument(`${"<div>".repeat(20_000)}<p></p>`);
+            expect(existsOne(() => false, nodes)).toBe(false);
+            let visited = 0;
+            const isFound = existsOne((node) => {
+                visited++;
+                return node.name === "p";
+            }, nodes);
+            expect(isFound).toBeTruthy();
+            expect(visited).toBe(20_001);
+        });
+
+        it("reads each child list once, above and below the depth switch", () => {
+            for (const depth of [1, 300]) {
+                const nodes = parseDocument(`${"<div>".repeat(depth)}<p></p>`);
+                let parent = nodes.children[0] as Element;
+                while ((parent.children[0] as Element).name === "div") {
+                    parent = parent.children[0] as Element;
+                }
+                const { children } = parent;
+                let reads = 0;
+                Object.defineProperty(parent, "children", {
+                    get: () => {
+                        reads++;
+                        return children;
+                    },
+                });
+                expect(
+                    existsOne((element) => element.name === "p", nodes),
+                ).toBe(true);
+                expect(reads).toBe(1);
+            }
+        });
+
+        it("visits a sibling that the callback appends", () => {
+            const nodes = parseDocument("<a></a>");
+            const [appended] = parseDocument("<b></b>").children;
+            const isFound = existsOne((element) => {
+                if (element.name === "a") nodes.children.push(appended);
+                return element.name === "b";
+            }, nodes);
+            expect(isFound).toBe(true);
+        });
+
+        it("throws on a hole before a match", () => {
+            const [match] = parseDocument("<b></b>").children;
+            const nodes: AnyNode[] = [];
+            nodes[1] = match;
+            expect(() => existsOne(() => true, nodes)).toThrow(TypeError);
+        });
+
         it("should find elements", () =>
             expect(
                 existsOne((element) => element.name === "body", manyNodesWide),
