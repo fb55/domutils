@@ -68,6 +68,10 @@ function getAttribCheck(
     if (typeof value === "function") {
         return (element: AnyNode) =>
             isTag(element) &&
+            /*
+             * Absent attributes are passed as `undefined`, although the declared parameter type is `string`.
+             * TODO(next major): Type the parameter of attribute predicates in `TestElementOpts` as `string | undefined`.
+             */
             value(getAttributeValue(element, attrib) as string);
     }
     return (element: AnyNode) =>
