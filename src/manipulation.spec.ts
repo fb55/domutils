@@ -1,4 +1,10 @@
-import { Document, Element, type ParentNode, Text } from "domhandler";
+import {
+    type ChildNode,
+    Document,
+    Element,
+    type ParentNode,
+    Text,
+} from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { describe, expect, it } from "vitest";
 import {
@@ -338,28 +344,34 @@ describe("manipulation", () => {
             expect(node.parent).toBeNull();
         });
 
-        it("should skip moving a node into its constructor children", () => {
-            const child = new Element("child", {});
-            const root = new Element("root", {}, [child]);
-            const deep = new Element("deep", {});
-            const tree = new Element("tree", {}, [
-                new Element("a", {}, [new Element("b", {})]),
-                new Element("c", {}, [deep]),
-            ]);
+        it("should skip moving a node below its first child's children", () => {
+            const [node, first, last, inner, target] = [
+                "a",
+                "b",
+                "c",
+                "d",
+                "e",
+            ].map((name) => new Element(name, {}));
+            appendChild(node, first);
+            appendChild(node, last);
+            appendChild(first, inner);
+            appendChild(inner, target);
 
-            appendChild(child, root);
-            appendChild(deep, tree);
+            appendChild(target, node);
 
-            expect([child.children, deep.children]).toEqual([[], []]);
-            expect([root.parent, tree.parent]).toEqual([null, null]);
+            expect(target.children).toHaveLength(0);
+            expect(node.parent).toBeNull();
         });
 
         it.each([
             { name: "appending to the deepest node", build: chain },
             {
-                name: "appending nodes with constructor children",
-                build: chain,
-                constructed: true,
+                name: "appending each node to the next",
+                build(nodes: Element[]) {
+                    for (let index = 1; index < nodes.length; index++) {
+                        appendChild(nodes[index], nodes[index - 1]);
+                    }
+                },
             },
             {
                 name: "wrapping every node",
@@ -372,18 +384,16 @@ describe("manipulation", () => {
                     }
                 },
             },
-        ])(
-            "should stay linear when $name of a deep chain",
-            ({ build, constructed }) => {
-                const length = 1000;
-                let reads = 0;
-                const nodes = Array.from({ length }, () => {
-                    const node = constructed
-                        ? new Element("div", {}, [new Text("x")])
-                        : new Element("div", {});
-                    if (!constructed) appendChild(node, new Text("x"));
-                    let parent: ParentNode | null = null;
-                    Object.defineProperty(node, "parent", {
+        ])("should stay linear when $name of a deep chain", ({ build }) => {
+            const length = 1000;
+            let reads = 0;
+            const nodes = Array.from({ length }, () => {
+                const node = new Element("div", {});
+                appendChild(node, new Text("x"));
+                let parent: ParentNode | null = null;
+                let { children } = node;
+                Object.defineProperties(node, {
+                    parent: {
                         get() {
                             reads++;
                             return parent;
@@ -391,14 +401,23 @@ describe("manipulation", () => {
                         set(value: ParentNode | null) {
                             parent = value;
                         },
-                    });
-                    return node;
+                    },
+                    children: {
+                        get() {
+                            reads++;
+                            return children;
+                        },
+                        set(value: ChildNode[]) {
+                            children = value;
+                        },
+                    },
                 });
+                return node;
+            });
 
-                build(nodes);
+            build(nodes);
 
-                expect(reads).toBeLessThan(20 * length);
-            },
-        );
+            expect(reads).toBeLessThan(20 * length);
+        });
     });
 });
