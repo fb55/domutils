@@ -40,6 +40,32 @@ describe("getFeed Atom link", () => {
     });
 });
 
+describe("getFeed Atom pubDate", () => {
+    test("prefers published to the later entry update", () => {
+        const xml =
+            "<feed><updated>2024-06-10T12:00:00Z</updated><entry><updated>2024-06-09T12:00:00Z</updated><published>2024-01-02T03:04:05Z</published></entry><entry><published> </published><updated>2024-06-08T12:00:00Z</updated></entry><entry><content><published>2024-01-02T03:04:05Z</published></content></entry></feed>";
+        const feed = getFeed(parseDocument(xml, { xmlMode: true }).children);
+        expect(feed?.items.map((item) => item.pubDate)).toEqual([
+            new Date("2024-01-02T03:04:05Z"),
+            // An empty published date falls back to the update.
+            new Date("2024-06-08T12:00:00Z"),
+            undefined,
+        ]);
+        // A published date in the content is not the entry's.
+        expect(feed?.items[2]).not.toHaveProperty("pubDate");
+        expect(feed?.updated).toEqual(new Date("2024-06-10T12:00:00Z"));
+    });
+
+    test("reads published when the entry has no updated element", () => {
+        const xml =
+            "<feed><entry><published>2024-01-02T03:04:05Z</published></entry></feed>";
+        const feed = getFeed(parseDocument(xml, { xmlMode: true }).children);
+        expect(feed?.items[0].pubDate).toEqual(
+            new Date("2024-01-02T03:04:05Z"),
+        );
+    });
+});
+
 describe("getFeed media content", () => {
     test("preserves fractional rates and durations", () => {
         const xml = `<rss><channel><item><media:content bitrate="128.5" framerate="29.97" samplingrate="44.1" duration="185.25" fileSize="12345" channels="2" height="720" width="1280"/></item></channel></rss>`;
