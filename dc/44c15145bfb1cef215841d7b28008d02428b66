@@ -1,6 +1,6 @@
 src/feeds.spec.ts
   s_2f62ac9916d024::t_5639a3cf938c63 54-55
-  s_a48b2c2f1027bd::t_1b108341a09745 43-53,56-68
+  s_a48b2c2f1027bd::t_1b108341a09745 43-53,43-51,52-53,56-68
 ---
 {
   "schema_version": "authorship/3.0.0",
