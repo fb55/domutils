@@ -1,0 +1,21 @@
+package-lock.json
+  s_4f67103e97d69a::t_af69026e9ee4c6 3,9
+package.json
+  s_4f67103e97d69a::t_d337f4b99492a0 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "423aacc5a05c1c615f6cef088d6cd59e1b681e29",
+  "prompts": {},
+  "sessions": {
+    "s_4f67103e97d69a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4fb3207-5c91-4d94-b92e-76bbd2b30521",
+        "model": "unknown"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
