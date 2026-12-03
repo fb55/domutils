@@ -15,6 +15,10 @@ function parseAtom(contents: string) {
     return getFeed(parseDocument(xml, { xmlMode: true }).children);
 }
 
+function parseHtml(xml: string) {
+    return getFeed(parseDocument(xml, { xmlMode: false }).children);
+}
+
 describe("getFeed", () => {
     for (const name of fs.readdirSync(documents)) {
         test(name, async () => {
@@ -94,8 +98,6 @@ describe("getFeed Atom author", () => {
     test("finds a direct feed author after a self-closing tag in HTML mode", () => {
         const author =
             "<author><name>Feed author</name><email>feed@example.com</email></author>";
-        const parseHtml = (xml: string) =>
-            getFeed(parseDocument(xml, { xmlMode: false }).children);
 
         expect(
             parseHtml(`<feed><category term="x"/>${author}${entry}</feed>`)
@@ -125,6 +127,34 @@ describe("getFeed Atom author", () => {
         expect(
             getFeed(parseDocument(wrapped, { xmlMode: true }).children)?.author,
         ).toBe("feed@example.com");
+    });
+
+    test("finds an author's email after a self-closing tag in HTML mode", () => {
+        const author =
+            "<author><name>A</name><uri/><email>a@b</email></author>";
+
+        expect(parseHtml(`<feed>${author}</feed>`)?.author).toBe("a@b");
+        expect(
+            parseHtml(`<feed><category term="x"/>${author}</feed>`)?.author,
+        ).toBe("a@b");
+        // The search does not cross into an author inside the author.
+        expect(
+            parseHtml(
+                "<feed><author><name>A</name><uri/><author><email>n@x</email></author></author></feed>",
+            ),
+        ).not.toHaveProperty("author");
+        // Nor does the email's text.
+        expect(
+            parseHtml(
+                "<feed><author><name>A</name><uri/><email/>a@b<author><email>n@x</email></author></author></feed>",
+            )?.author,
+        ).toBe("a@b");
+        // The first email in document order wins.
+        expect(
+            parseHtml(
+                "<feed><author><name>A</name><uri/><email>first@x</email><email>second@x</email></author></feed>",
+            )?.author,
+        ).toBe("first@x");
     });
 });
 

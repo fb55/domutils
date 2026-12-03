@@ -1,4 +1,10 @@
-import { type AnyNode, type Element, hasChildren, isTag } from "domhandler";
+import {
+    type AnyNode,
+    type Element,
+    hasChildren,
+    isTag,
+    isText,
+} from "domhandler";
 import { getElementsByTagName } from "./legacy.js";
 import { textContent } from "./stringify.js";
 
@@ -163,7 +169,7 @@ function getAtomFeed(feedRoot: Element) {
 function getAtomFeedAuthorEmail(nodes: AnyNode[]): string | undefined {
     for (const node of nodes) {
         if (!isTag(node) || node.name !== "author") continue;
-        const email = fetch("email", node.children);
+        const email = getAuthorEmail(node);
         if (email) return email;
     }
 
@@ -184,7 +190,7 @@ function getAtomFeedAuthorEmail(nodes: AnyNode[]): string | undefined {
             if (name === "entry" || name === "feed") continue;
             if (name === "author") {
                 if (children !== nodes) {
-                    const email = fetch("email", node.children);
+                    const email = getAuthorEmail(node);
                     if (email) return email;
                 }
                 continue;
@@ -201,6 +207,39 @@ function getAtomFeedAuthorEmail(nodes: AnyNode[]): string | undefined {
         children = descendants;
         index = 0;
     }
+}
+
+/**
+ * Get the email of an Atom author. In HTML mode, an element written
+ * self-closing before the email stays open, so the email can end up inside
+ * it; authors inside the author are skipped, also within the email's text.
+ *
+ * @param author The author element.
+ * @returns The email, or an empty string.
+ */
+function getAuthorEmail(author: Element): string {
+    const stack: AnyNode[] = [author];
+    let isInEmail = false;
+    let text = "";
+    for (let node = stack.pop(); node; node = stack.pop()) {
+        if (isInEmail) {
+            if (isText(node)) text += node.data;
+        } else if (isTag(node) && node.name === "email") {
+            // Only the email's own subtree is left to visit.
+            isInEmail = true;
+            stack.length = 0;
+        }
+        if (!hasChildren(node)) continue;
+        const { children } = node;
+        for (let index = children.length - 1; index >= 0; index--) {
+            const child = children[index];
+            if (!isTag(child) || child.name !== "author") stack.push(child);
+        }
+    }
+
+    const trimmed = text.trim();
+    // A trimmed string can share the memory of the whole text; copy it.
+    return trimmed.length === text.length ? trimmed : ` ${trimmed}`.slice(1);
 }
 
 /**
