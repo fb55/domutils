@@ -9,6 +9,8 @@ import { type AnyNode, hasChildren, type ParentNode } from "domhandler";
  * @returns Remaining nodes that aren't contained by other nodes.
  */
 export function removeSubsets(nodes: AnyNode[]): AnyNode[] {
+    // A single node cannot be inside another member.
+    if (nodes.length < 2) return nodes;
     // Iterating the set also drops repeats, keeping the first occurrence.
     const members = new Set(nodes);
     // Ancestors already walked, and whether they are inside a member.
@@ -91,29 +93,31 @@ export function compareDocumentPosition(
 
     let current = hasChildren(nodeA) ? nodeA : nodeA.parent;
     while (current) {
-        aParents.unshift(current);
+        aParents.push(current);
         current = current.parent;
     }
     current = hasChildren(nodeB) ? nodeB : nodeB.parent;
     while (current) {
-        bParents.unshift(current);
+        bParents.push(current);
         current = current.parent;
     }
 
-    const maxIndex = Math.min(aParents.length, bParents.length);
-    let index = 0;
-    while (index < maxIndex && aParents[index] === bParents[index]) {
-        index++;
+    // The chains run leaf to root; compare them from the root end.
+    let a = aParents.length - 1;
+    let b = bParents.length - 1;
+    while (a >= 0 && b >= 0 && aParents[a] === bParents[b]) {
+        a--;
+        b--;
     }
 
-    if (index === 0) {
+    if (a === aParents.length - 1) {
         return DocumentPosition.DISCONNECTED;
     }
 
-    const sharedParent = aParents[index - 1];
+    const sharedParent = aParents[a + 1];
     const siblings: AnyNode[] = sharedParent.children;
-    const aSibling = index < aParents.length ? aParents[index] : nodeA;
-    const bSibling = index < bParents.length ? bParents[index] : nodeB;
+    const aSibling = a >= 0 ? aParents[a] : nodeA;
+    const bSibling = b >= 0 ? bParents[b] : nodeB;
 
     if (siblings.indexOf(aSibling) > siblings.indexOf(bSibling)) {
         if (sharedParent === nodeB) {
@@ -138,11 +142,126 @@ export function compareDocumentPosition(
  */
 export function uniqueSort<T extends AnyNode>(nodes: T[]): T[] {
     // Keep the last occurrence of each node, as `includes(node, index + 1)` did; `filter` skips holes.
-    const lastIndex = new Map<T, number>();
+    const lastIndex = new Map<AnyNode, number | AnyNode | null>();
     for (let index = 0; index < nodes.length; index++) {
-        if (Reflect.has(nodes, index)) lastIndex.set(nodes[index], index);
+        // eslint-disable-next-line unicorn/no-computed-property-existence-check -- `Reflect.has` makes uniqueSort up to 2.9 times slower.
+        if (index in nodes) lastIndex.set(nodes[index], index);
     }
     nodes = nodes.filter((node, index) => lastIndex.get(node) === index);
+
+    // From 32 nodes on, they are found in one walk over their ancestors' children instead of being compared.
+    if (nodes.length >= 32) {
+        // Ancestors join `lastIndex`, mapped to their only child among them, then to minus the number of those children.
+        const roots: AnyNode[] = [];
+        climb: for (const node of nodes) {
+            let child: AnyNode = node;
+            while (true) {
+                const { parent } = child;
+                if (parent === null) {
+                    roots.push(child);
+                    continue climb;
+                }
+                const known = lastIndex.get(parent);
+                if (known !== undefined) {
+                    // One of the nodes maps to itself once it has a child among them.
+                    if (typeof known === "number") {
+                        lastIndex.set(parent, known < 0 ? known - 1 : parent);
+                    } else if (known !== parent) lastIndex.set(parent, -2);
+                    continue climb;
+                }
+                lastIndex.set(parent, child);
+                child = parent;
+            }
+        }
+
+        // Collect the nodes in document order, one tree after the other.
+        const sorted: T[] = [];
+        const rootOf = new Map<AnyNode, AnyNode>();
+        // Children still to walk, with what `lastIndex` held for them when they were found.
+        const stack: AnyNode[] = [];
+        const links: (number | AnyNode)[] = [];
+        walk: for (const root of roots) {
+            let node = root;
+            let next = lastIndex.get(root);
+            while (true) {
+                // An ancestor with one child among them leads straight to it.
+                while (
+                    typeof next === "object" &&
+                    next !== null &&
+                    next !== node
+                ) {
+                    node = next;
+                    next = lastIndex.get(node);
+                }
+                if (next === undefined || next === null) break walk;
+                // The nodes are compared with their descendants through their own children, so they read all of them.
+                let count = Number.POSITIVE_INFINITY;
+                if (typeof next === "number" && next < 0) {
+                    count = -next;
+                } else {
+                    // With several trees, the sort below compares tree and position in this walk.
+                    if (roots.length > 1) {
+                        rootOf.set(node, root);
+                        lastIndex.set(node, sorted.length);
+                    }
+                    sorted.push(node as T);
+                    if (next !== node) count = 0;
+                }
+
+                // Other ancestors read their children only up to the last one among the nodes and their ancestors.
+                if (count > 0 && hasChildren(node)) {
+                    const { children } = node;
+                    const start = stack.length;
+                    for (
+                        let index = 0;
+                        count > 0 && index < children.length;
+                        index++
+                    ) {
+                        const child = children[index];
+                        const link = lastIndex.get(child);
+                        if (link !== undefined) {
+                            // A child found twice, or listed by a parent it does not name, ends the walk with a node missing.
+                            if (link === null || child.parent !== node) {
+                                break walk;
+                            }
+                            lastIndex.set(child, null);
+                            stack.push(child);
+                            links.push(link);
+                            count--;
+                        }
+                    }
+                    // The first child found is walked first.
+                    for (let a = start, b = stack.length - 1; a < b; a++, b--) {
+                        const child = stack[a];
+                        stack[a] = stack[b];
+                        stack[b] = child;
+                        const link = links[a];
+                        links[a] = links[b];
+                        links[b] = link;
+                    }
+                }
+
+                const found = stack.pop();
+                if (found === undefined) continue walk;
+                node = found;
+                next = links.pop();
+            }
+        }
+
+        // The walk misses a node that its parent's children leave out, or stops short; then all nodes are compared.
+        if (sorted.length === nodes.length) {
+            if (roots.length === 1) return sorted;
+
+            // Nodes in separate trees are disconnected and compare as equal.
+            nodes.sort((a, b) =>
+                rootOf.get(a) === rootOf.get(b)
+                    ? (lastIndex.get(a) as number) -
+                      (lastIndex.get(b) as number)
+                    : 0,
+            );
+            return nodes;
+        }
+    }
 
     nodes.sort((a, b) => {
         const relative = compareDocumentPosition(a, b);
