@@ -1,4 +1,10 @@
-import { type AnyNode, type Element, hasChildren, isTag } from "domhandler";
+import {
+    type AnyNode,
+    type Element,
+    hasChildren,
+    isTag,
+    isText,
+} from "domhandler";
 import { getElementsByTagName } from "./legacy.js";
 import { textContent } from "./stringify.js";
 
@@ -165,9 +171,98 @@ function getAtomFeed(feedRoot: Element, items: Element[]) {
         feed.updated = new Date(updated);
     }
 
-    addConditionally(feed, "author", "email", childs, true);
+    const author = getAtomFeedAuthorEmail(childs);
+    if (author) {
+        feed.author = author;
+    }
 
     return feed;
+}
+
+/**
+ * Get the email of the feed's author: the first direct feed author with an
+ * email, else the first author with one inside the feed's other elements.
+ *
+ * In HTML mode, an element written self-closing, such as
+ * `<category term="x"/>`, stays open around the elements after it, so the
+ * feed's author can end up inside it. Authors of entries and of embedded
+ * feeds, and authors inside authors, are never used.
+ *
+ * @param nodes Children of the feed.
+ * @returns The email, if any.
+ */
+function getAtomFeedAuthorEmail(nodes: AnyNode[]): string | undefined {
+    for (const node of nodes) {
+        if (!isTag(node) || node.name !== "author") continue;
+        const email = getAuthorEmail(node);
+        if (email) return email;
+    }
+
+    const stack: { children: AnyNode[]; index: number }[] = [];
+    let children = nodes;
+    let index = 0;
+    while (true) {
+        if (index === children.length) {
+            const frame = stack.pop();
+            if (!frame) return undefined;
+            ({ children, index } = frame);
+            continue;
+        }
+
+        const node = children[index++];
+        if (isTag(node)) {
+            const { name } = node;
+            if (name === "entry" || name === "feed") continue;
+            if (name === "author") {
+                if (children !== nodes) {
+                    const email = getAuthorEmail(node);
+                    if (email) return email;
+                }
+                continue;
+            }
+        } else if (!hasChildren(node)) {
+            continue;
+        }
+
+        const descendants = node.children;
+        if (descendants.length === 0) continue;
+
+        // Save the scan only when there are siblings left to visit.
+        if (index < children.length) stack.push({ children, index });
+        children = descendants;
+        index = 0;
+    }
+}
+
+/**
+ * Get the email of an Atom author. In HTML mode, an element written
+ * self-closing before the email stays open, so the email can end up inside
+ * it; authors inside the author are skipped, also within the email's text.
+ *
+ * @param author The author element.
+ * @returns The email, or an empty string.
+ */
+function getAuthorEmail(author: Element): string {
+    const stack: AnyNode[] = [author];
+    let isInEmail = false;
+    let text = "";
+    for (let node = stack.pop(); node; node = stack.pop()) {
+        if (isInEmail) {
+            if (isText(node)) text += node.data;
+        } else if (isTag(node) && node.name === "email") {
+            // Only the email's own subtree is left to visit.
+            isInEmail = true;
+            stack.length = 0;
+        }
+        if (!hasChildren(node)) continue;
+        const { children } = node;
+        for (let index = children.length - 1; index >= 0; index--) {
+            const child = children[index];
+            if (!isTag(child) || child.name !== "author") stack.push(child);
+        }
+    }
+
+    return trimCopy(text);
 }
 
 /**
@@ -316,9 +411,18 @@ function fetch(
     where: AnyNode | AnyNode[],
     shouldRecurse = false,
 ): string {
-    const text = textContent(
-        getElementsByTagName(tagName, where, shouldRecurse, 1),
+    return trimCopy(
+        textContent(getElementsByTagName(tagName, where, shouldRecurse, 1)),
     );
+}
+
+/**
+ * Trim the text of a feed field.
+ *
+ * @param text The text to trim.
+ * @returns The trimmed text.
+ */
+function trimCopy(text: string): string {
     const trimmed = text.trim();
     // A trimmed string can share the memory of the whole text; copy it.
     return trimmed.length === text.length ? trimmed : ` ${trimmed}`.slice(1);
