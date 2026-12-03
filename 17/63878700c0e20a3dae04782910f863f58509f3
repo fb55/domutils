@@ -1,0 +1,14 @@
+src/querying.spec.ts
+  h_c09f8bd1046292 383-386,391
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1763878700c0e20a3dae04782910f863f58509f3",
+  "prompts": {},
+  "humans": {
+    "h_c09f8bd1046292": {
+      "author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
