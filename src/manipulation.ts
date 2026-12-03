@@ -23,6 +23,59 @@ export function removeElement(element: ChildNode): void {
 }
 
 /**
+ * Check whether `node` is `target` itself or one of its ancestors.
+ *
+ * The walk up from `target` stops at `node`'s parent, and after as many steps
+ * as `node` has descendants, so it is bounded by the smaller of the two.
+ * Ancestors are read from the `parent` links, so the check covers linked
+ * trees: a cycle through a child passed to a domhandler constructor, which
+ * has no `parent` link, is not detected.
+ *
+ * @param node The potential ancestor.
+ * @param target The node to start from.
+ * @returns Whether `node` is `target` or one of its ancestors.
+ */
+function isInclusiveAncestor(node: ChildNode, target: ChildNode): boolean {
+    if (!("children" in node)) return node === target;
+
+    /*
+     * Takes one of `node`'s descendants per step up, in any order. They are
+     * read from the `children` arrays, as children passed to domhandler's
+     * constructors have no sibling links.
+     */
+    let list = node.children;
+    let index = 0;
+    let pending: ChildNode[][] | undefined;
+
+    for (
+        let current: ChildNode | null = target;
+        current !== null && current !== node.parent;
+        current = current.parent
+    ) {
+        if (current === node) return true;
+
+        if (index === list.length) {
+            const next = pending?.pop();
+            if (next === undefined) return false;
+            list = next;
+            index = 0;
+        }
+        const descendant = list[index++];
+        if ("children" in descendant && descendant.children.length > 0) {
+            if (index === list.length) {
+                list = descendant.children;
+                index = 0;
+            } else {
+                pending ??= [];
+                pending.push(descendant.children);
+            }
+        }
+    }
+
+    return false;
+}
+
+/**
  * Replace an element in the dom
  *
  * @category Manipulation
@@ -33,7 +86,7 @@ export function replaceElement(
     element: ChildNode,
     replacement: ChildNode,
 ): void {
-    if (element === replacement) return;
+    if (isInclusiveAncestor(replacement, element)) return;
     removeElement(replacement);
 
     replacement.prev = element.prev;
@@ -69,6 +122,7 @@ export function replaceElement(
  * @param child The element to be added as a child.
  */
 export function appendChild(parent: ParentNode, child: ChildNode): void {
+    if (isInclusiveAncestor(child, parent)) return;
     removeElement(child);
 
     child.next = null;
@@ -92,6 +146,7 @@ export function appendChild(parent: ParentNode, child: ChildNode): void {
  * @param next The element be added.
  */
 export function append(element: ChildNode, next: ChildNode): void {
+    if (isInclusiveAncestor(next, element)) return;
     removeElement(next);
 
     const { parent } = element;
@@ -121,6 +176,7 @@ export function append(element: ChildNode, next: ChildNode): void {
  * @param child The element to be added as a child.
  */
 export function prependChild(parent: ParentNode, child: ChildNode): void {
+    if (isInclusiveAncestor(child, parent)) return;
     removeElement(child);
 
     child.parent = parent;
@@ -144,6 +200,7 @@ export function prependChild(parent: ParentNode, child: ChildNode): void {
  * @param previous The element to be added.
  */
 export function prepend(element: ChildNode, previous: ChildNode): void {
+    if (isInclusiveAncestor(previous, element)) return;
     removeElement(previous);
 
     const { parent } = element;
