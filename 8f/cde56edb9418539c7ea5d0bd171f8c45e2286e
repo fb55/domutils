@@ -1,0 +1,14 @@
+src/legacy.ts
+  h_c09f8bd1046292 77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8fcde56edb9418539c7ea5d0bd171f8c45e2286e",
+  "prompts": {},
+  "humans": {
+    "h_c09f8bd1046292": {
+      "author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
