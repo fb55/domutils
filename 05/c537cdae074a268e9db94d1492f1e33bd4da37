@@ -1,0 +1,26 @@
+src/feeds.spec.ts
+  h_c09f8bd1046292 7,23-29,31-32,34,43,58,65,78,88,101,105,112,118,152,182,197,208,213,216
+src/feeds.ts
+  h_c09f8bd1046292 129,277,281,335,337,351,446,457
+src/helpers.spec.ts
+  h_c09f8bd1046292 388,395,409
+src/legacy.ts
+  h_c09f8bd1046292 186,211
+src/manipulation.ts
+  h_c09f8bd1046292 133
+src/stringify.ts
+  h_c09f8bd1046292 38
+src/traversal.ts
+  h_c09f8bd1046292 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "05c537cdae074a268e9db94d1492f1e33bd4da37",
+  "prompts": {},
+  "humans": {
+    "h_c09f8bd1046292": {
+      "author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
