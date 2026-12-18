@@ -183,7 +183,7 @@ export function getElementsByTagName(
     shouldRecurse = true,
     limit: number = Number.POSITIVE_INFINITY,
 ): Element[] {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The tag-name check matches only elements.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The boolean callback only accepts nodes that pass isTag, but can also reject elements by name.
     return filter(
         Checks["tag_name"](tagName),
         nodes,
@@ -208,7 +208,7 @@ export function getElementsByClassName(
     shouldRecurse = true,
     limit: number = Number.POSITIVE_INFINITY,
 ): Element[] {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The attribute check matches only elements.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The boolean callback only accepts nodes that pass isTag, but can also reject elements by class.
     return filter(
         getAttribCheck("class", className),
         nodes,

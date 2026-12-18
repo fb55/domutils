@@ -385,15 +385,14 @@ describe("helpers", () => {
 
         it("does not repeatedly walk shared ancestors", () => {
             let parent = new Element("div", {});
-            let reads = 0;
+            const counter = { reads: 0 };
             for (let depth = 0; depth < 1000; depth++) {
                 const ancestor = parent;
                 parent = new Element("div", {});
                 ancestor.children = [parent];
                 Object.defineProperty(parent, "parent", {
-                    // oxlint-disable-next-line no-loop-func -- Every getter adds to the same counter.
                     get() {
-                        reads++;
+                        counter.reads++;
                         return ancestor;
                     },
                 });
@@ -407,7 +406,7 @@ describe("helpers", () => {
 
             expect(uniqueSort(leaves)).toStrictEqual(leaves);
             // Only the first leaf climbs the chain, reading each of its 1000 links once.
-            expect(reads).toBe(1000);
+            expect(counter.reads).toBe(1000);
         });
     });
 });
