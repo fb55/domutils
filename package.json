@@ -34,7 +34,7 @@
     },
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
-        "build:docs": "typedoc --tsconfig tsconfig.build.json src",
+        "build:docs": "npm run build && node -e \"fs.rmSync('docs', { recursive: true, force: true })\" && typeref",
         "format": "npm run lint:ox -- --fix && npm run format:ox",
         "format:ox": "oxfmt",
         "lint": "npm run lint:ox && npm run lint:ts && npm run format:ox -- --check",
@@ -55,11 +55,19 @@
         "oxfmt": "^0.79.0",
         "oxlint": "^1.94.0",
         "oxlint-tsgolint": "^7.0.2008",
-        "typedoc": "^0.28.20",
-        "typescript": "^6.0.2",
+        "typeref": "^0.2.0",
+        "typescript": "~7.0.2",
         "vitest": "^5.1.2"
     },
     "engines": {
         "node": ">=20.19.0"
+    },
+    "typeref": {
+        "entryPoints": [
+            "."
+        ],
+        "links": {
+            "domhandler": "https://domhandler.js.org/"
+        }
     }
 }
