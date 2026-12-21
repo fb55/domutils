@@ -79,8 +79,9 @@ export function find(
         for (let index = 0; index < searchedNodes.length; index++) {
             const node = searchedNodes[index];
             if (!isMatch(node)) continue;
+            if (limit === 1) return [node];
             result.push(node);
-            if (--limit <= 0) break;
+            if (result.length >= limit) break;
         }
         return result;
     }
