@@ -4,7 +4,7 @@ import type { ChildNode, ParentNode } from "domhandler";
  * Remove an element from the dom
  *
  * @category Manipulation
- * @param element The element to be removed.
+ * @param element - The element to be removed.
  */
 export function removeElement(element: ChildNode): void {
     if (element.prev) element.prev.next = element.next;
@@ -31,8 +31,8 @@ export function removeElement(element: ChildNode): void {
  * trees: a cycle through a child passed to a domhandler constructor, which
  * has no `parent` link, is not detected.
  *
- * @param node The potential ancestor.
- * @param target The node to start from.
+ * @param node - The potential ancestor.
+ * @param target - The node to start from.
  * @returns Whether `node` is `target` or one of its ancestors.
  */
 function isInclusiveAncestor(node: ChildNode, target: ChildNode): boolean {
@@ -79,8 +79,8 @@ function isInclusiveAncestor(node: ChildNode, target: ChildNode): boolean {
  * Replace an element in the dom
  *
  * @category Manipulation
- * @param element The element to be replaced.
- * @param replacement The element to be added
+ * @param element - The element to be replaced.
+ * @param replacement - The element to be added
  */
 export function replaceElement(
     element: ChildNode,
@@ -118,8 +118,8 @@ export function replaceElement(
  * Append a child to an element.
  *
  * @category Manipulation
- * @param parent The element to append to.
- * @param child The element to be added as a child.
+ * @param parent - The element to append to.
+ * @param child - The element to be added as a child.
  */
 export function appendChild(parent: ParentNode, child: ChildNode): void {
     if (isInclusiveAncestor(child, parent)) return;
@@ -143,8 +143,8 @@ export function appendChild(parent: ParentNode, child: ChildNode): void {
  * Append an element after another.
  *
  * @category Manipulation
- * @param element The element to append after.
- * @param next The element be added.
+ * @param element - The element to append after.
+ * @param next - The element be added.
  */
 export function append(element: ChildNode, next: ChildNode): void {
     if (isInclusiveAncestor(next, element)) return;
@@ -173,8 +173,8 @@ export function append(element: ChildNode, next: ChildNode): void {
  * Prepend a child to an element.
  *
  * @category Manipulation
- * @param parent The element to prepend before.
- * @param child The element to be added as a child.
+ * @param parent - The element to prepend before.
+ * @param child - The element to be added as a child.
  */
 export function prependChild(parent: ParentNode, child: ChildNode): void {
     if (isInclusiveAncestor(child, parent)) return;
@@ -197,8 +197,8 @@ export function prependChild(parent: ParentNode, child: ChildNode): void {
  * Prepend an element before another.
  *
  * @category Manipulation
- * @param element The element to prepend before.
- * @param previous The element to be added.
+ * @param element - The element to prepend before.
+ * @param previous - The element to be added.
  */
 export function prepend(element: ChildNode, previous: ChildNode): void {
     if (isInclusiveAncestor(previous, element)) return;

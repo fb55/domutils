@@ -22,6 +22,7 @@ describe("own attributes", () => {
             // oxlint-disable-next-line typescript/no-unsafe-argument -- An attribute record whose attributes are all inherited.
             Object.create({ id: "inherited", class: "inherited" }),
         );
+
         expect(getAttributeValue(element, "id")).toBeUndefined();
         expect(getElementById("inherited", [element])).toBeNull();
         expect(getElementsByClassName("inherited", [element])).toEqual([]);
@@ -32,6 +33,7 @@ describe("own attributes", () => {
         const element = new Element("div", {});
         const predicate = vi.fn(() => false);
         getElements({ toString: predicate }, [element], true);
+
         // oxlint-disable-next-line unicorn/no-useless-undefined -- The predicate receives an explicit `undefined`.
         expect(predicate).toHaveBeenCalledExactlyOnceWith(undefined);
         expect(getElements({ toString: undefined }, [element], true)).toEqual([
@@ -45,6 +47,7 @@ describe("own attributes", () => {
             toString: "",
             ["__proto__"]: "prototype-value",
         });
+
         expect(getAttributeValue(element, "constructor")).toBe(
             "constructor-value",
         );

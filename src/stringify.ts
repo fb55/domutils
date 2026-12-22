@@ -12,8 +12,8 @@ import {
 /**
  * @category Stringify
  * @deprecated Use the `dom-serializer` module directly.
- * @param node Node to get the outer HTML of.
- * @param options Options for serialization.
+ * @param node - Node to get the outer HTML of.
+ * @param options - Options for serialization.
  * @returns `node`'s outer HTML.
  */
 export function getOuterHTML(
@@ -26,8 +26,8 @@ export function getOuterHTML(
 /**
  * @category Stringify
  * @deprecated Use the `dom-serializer` module directly.
- * @param node Node to get the inner HTML of.
- * @param options Options for serialization.
+ * @param node - Node to get the inner HTML of.
+ * @param options - Options for serialization.
  * @returns `node`'s inner HTML.
  */
 export function getInnerHTML(
@@ -44,7 +44,7 @@ export function getInnerHTML(
  *
  * @category Stringify
  * @deprecated Use `textContent` instead.
- * @param node Node to get the inner text of.
+ * @param node - Node to get the inner text of.
  * @returns `node`'s inner text.
  */
 export function getText(node: AnyNode | AnyNode[]): string {
@@ -55,7 +55,7 @@ export function getText(node: AnyNode | AnyNode[]): string {
  * Get a node's text content. Ignores comments.
  *
  * @category Stringify
- * @param node Node to get the text content of.
+ * @param node - Node to get the text content of.
  * @returns `node`'s text content.
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/Node/textContent}
  */
@@ -67,7 +67,7 @@ export function textContent(node: AnyNode | AnyNode[]): string {
  * Get a node's inner text, ignoring `<script>` and `<style>` tags. Ignores comments.
  *
  * @category Stringify
- * @param node Node to get the inner text of.
+ * @param node - Node to get the inner text of.
  * @returns `node`'s inner text.
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/Node/innerText}
  */
@@ -83,8 +83,8 @@ export function innerText(node: AnyNode | AnyNode[]): string {
 /**
  * Concatenates the text of `node` and its descendants.
  *
- * @param node Node or nodes to read; holes in sparse arrays are skipped.
- * @param rule The text function whose rules apply to each node.
+ * @param node - Node or nodes to read; holes in sparse arrays are skipped.
+ * @param rule - The text function whose rules apply to each node.
  * @returns The text of `node`.
  */
 function collectText(
@@ -136,8 +136,8 @@ function collectText(
 type TextRule = "getText" | "textContent" | "innerText";
 
 /**
- * @param node Node to read.
- * @param rule The text function whose rules apply.
+ * @param node - Node to read.
+ * @param rule - The text function whose rules apply.
  * @returns The text of `node` itself, or the children its text is made of.
  */
 function readNode(node: AnyNode, rule: TextRule): string | AnyNode[] {

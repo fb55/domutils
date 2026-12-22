@@ -12,7 +12,7 @@ import { filter } from "./querying.js";
 /**
  * Counts array reads to detect repeated membership scans.
  *
- * @param nodes Nodes to instrument.
+ * @param nodes - Nodes to instrument.
  * @returns The instrumented array and its read count.
  */
 function countReads(nodes: Element[]): [Element[], () => number] {
@@ -46,6 +46,7 @@ describe("helpers", () => {
                 leaf.parent = parent;
                 return leaf;
             });
+
             expect(removeSubsets([...leaves])).toStrictEqual(leaves);
             expect(counter.reads).toBeLessThan(3000);
         });
@@ -59,6 +60,7 @@ describe("helpers", () => {
                     return new Element("div", {});
                 },
             });
+
             expect(removeSubsets([leaf])).toStrictEqual([leaf]);
             expect(reads).toBe(0);
         });
@@ -68,6 +70,7 @@ describe("helpers", () => {
 
         it("leaves an unchanged input untouched", () => {
             const nodes = Object.freeze([dom.children[0], dom.children[1]]);
+
             expect(removeSubsets(nodes as Element[])).toBe(nodes);
         });
 
@@ -77,6 +80,7 @@ describe("helpers", () => {
         it("Removes subsets found first", () => {
             const firstChild = dom.children[0] as Element;
             const matches = removeSubsets([dom, firstChild.children[0]]);
+
             expect(matches).toHaveLength(1);
         });
 
@@ -205,6 +209,7 @@ describe("helpers", () => {
                 span,
                 a,
             ]));
+
         it("puts the document node in the right spot", () =>
             expect(uniqueSort([a, dom, span, root, p])).toStrictEqual([
                 root,
@@ -218,6 +223,7 @@ describe("helpers", () => {
             const nodes: Element[] = [];
             nodes[0] = new Element("p", {});
             nodes[2] = new Element("p", {});
+
             expect(uniqueSort(nodes)).toHaveLength(2);
         });
 
@@ -247,6 +253,7 @@ describe("helpers", () => {
             const nodes = filter(() => true, document);
             const reversed = [...nodes];
             reversed.reverse();
+
             expect(uniqueSort(reversed)).toStrictEqual(nodes);
         });
 
@@ -260,6 +267,7 @@ describe("helpers", () => {
                 parseDocument("<b></b>".repeat(20)),
             );
             const nodes = first.flatMap((node, index) => [node, second[index]]);
+
             expect(uniqueSort(nodes)).toStrictEqual(nodes);
         });
 

@@ -53,6 +53,7 @@ describe("manipulation", () => {
             `);
 
             append(parents[1].children[0], child);
+
             expect(parents[0].children).toHaveLength(1);
             expect(parents[1].children).toHaveLength(2);
 
@@ -69,6 +70,7 @@ describe("manipulation", () => {
             `);
         });
     });
+
     describe("appendChild", () => {
         it("should not be duplicated when called twice", () => {
             const dom = parseDOM(
@@ -109,6 +111,7 @@ describe("manipulation", () => {
             `);
         });
     });
+
     describe("removeElement", () => {
         it("should correctly remove element", () => {
             const dom = parseDOM(
@@ -150,6 +153,7 @@ describe("manipulation", () => {
             `);
         });
     });
+
     describe("prepend", () => {
         it("should not be duplicated when called twice", () => {
             const dom = parseDOM(
@@ -172,6 +176,7 @@ describe("manipulation", () => {
             `);
 
             prepend(parents[1].children[0], child);
+
             expect(parents[0].children).toHaveLength(1);
             expect(parents[1].children).toHaveLength(2);
 
@@ -188,6 +193,7 @@ describe("manipulation", () => {
             `);
         });
     });
+
     describe("prependChild", () => {
         it("should not be duplicated when called twice", () => {
             const dom = parseDOM(
@@ -210,6 +216,7 @@ describe("manipulation", () => {
             `);
 
             prependChild(parents[1], child);
+
             expect(parents[0].children).toHaveLength(1);
             expect(parents[1].children).toHaveLength(2);
 
@@ -226,6 +233,7 @@ describe("manipulation", () => {
             `);
         });
     });
+
     describe("replaceElement", () => {
         it("moves an adjacent sibling without duplicating it", () => {
             const parent = parseDOM(
@@ -233,6 +241,7 @@ describe("manipulation", () => {
             )[0] as Element;
             const [replacement, old, next] = parent.children;
             replaceElement(old, replacement);
+
             expect(parent.children).toHaveLength(2);
             expect(parent.children[0]).toBe(replacement);
             expect(parent.children[1]).toBe(next);
@@ -248,6 +257,7 @@ describe("manipulation", () => {
             const parent = parseDOM("<div><p></p></div>")[0] as Element;
             const child = parent.children[0];
             replaceElement(child, child);
+
             expect(child.parent).toBe(parent);
             expect(parent.children).toEqual([child]);
         });
@@ -260,6 +270,7 @@ describe("manipulation", () => {
             const replacement = parseDOM("<span></span>")[0];
             replaceElement(old, replacement);
             removeElement(old);
+
             expect(parent.children[0].next).toBe(replacement);
             expect(parent.children[2].prev).toBe(replacement);
         });
@@ -282,6 +293,7 @@ describe("manipulation", () => {
             `);
         });
     });
+
     describe("cyclic insertion", () => {
         it.each([
             {
@@ -318,6 +330,7 @@ describe("manipulation", () => {
             expect(div.parent).toBe(document_);
             expect(section.parent).toBe(div);
             expect(p.parent).toBe(section);
+
             for (const [previous, node, next] of [
                 [h1, div, h2],
                 [b, p, em],
@@ -327,6 +340,7 @@ describe("manipulation", () => {
                 expect(previous.next).toBe(node);
                 expect(next.prev).toBe(node);
             }
+
             // oxlint-disable-next-line typescript/no-deprecated -- Compare the serialized document with its source.
             expect(getOuterHTML(document_)).toBe(html);
         });

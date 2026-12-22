@@ -66,6 +66,7 @@ describe("stringify", () => {
                     return "A";
                 },
             });
+
             expect(textContent(paragraph)).toBe("AC");
         });
 
@@ -80,6 +81,7 @@ describe("stringify", () => {
             );
             // oxlint-disable-next-line vitest/no-conditional-in-test -- Without earlier text, the list is passed on its own.
             const nodes = before ? document.children : document.children[0];
+
             expect(textContent(nodes)).toBe(text + items.join(""));
         });
     });
@@ -107,6 +109,7 @@ describe("stringify", () => {
                 template,
                 new Text("world"),
             ]);
+
             expect(innerText(new Document([div]))).toBe("helloworld");
             expect(innerText(div)).toBe("helloworld");
             expect(innerText(template)).toBe("");

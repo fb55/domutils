@@ -84,7 +84,7 @@ export interface Feed {
  * Get the feed object from the root of a DOM tree.
  *
  * @category Feeds
- * @param document The DOM to extract the feed from.
+ * @param document - The DOM to extract the feed from.
  * @returns The feed.
  */
 export function getFeed(document: AnyNode[]): Feed | null {
@@ -122,8 +122,8 @@ export function getFeed(document: AnyNode[]): Feed | null {
 /**
  * Parse an Atom feed.
  *
- * @param feedRoot The root of the feed.
- * @param items The entries of the feed.
+ * @param feedRoot - The root of the feed.
+ * @param items - The entries of the feed.
  * @returns The parsed feed.
  */
 function getAtomFeed(feedRoot: Element, items: Element[]): Feed {
@@ -189,7 +189,7 @@ function getAtomFeed(feedRoot: Element, items: Element[]): Feed {
  * feed's author can end up inside it. Authors of entries and of embedded
  * feeds, and authors inside authors, are never used.
  *
- * @param nodes Children of the feed.
+ * @param nodes - Children of the feed.
  * @returns The email, if any.
  */
 function getAtomFeedAuthorEmail(nodes: AnyNode[]): string | undefined {
@@ -241,7 +241,7 @@ function getAtomFeedAuthorEmail(nodes: AnyNode[]): string | undefined {
  * self-closing before the email stays open, so the email can end up inside
  * it; authors inside the author are skipped, also within the email's text.
  *
- * @param author The author element.
+ * @param author - The author element.
  * @returns The email, or an empty string.
  */
 function getAuthorEmail(author: Element): string {
@@ -270,8 +270,8 @@ function getAuthorEmail(author: Element): string {
 /**
  * Parse a RSS feed.
  *
- * @param feedRoot The root of the feed.
- * @param items The items of the feed.
+ * @param feedRoot - The root of the feed.
+ * @param items - The items of the feed.
  * @returns The parsed feed.
  */
 function getRssFeed(feedRoot: Element, items: Element[]): Feed {
@@ -324,7 +324,7 @@ const MEDIA_NUMBERS = [
 /**
  * Get all media elements of a feed item.
  *
- * @param where Nodes to search in.
+ * @param where - Nodes to search in.
  * @returns Media elements.
  */
 function getMediaElements(where: AnyNode[]): FeedItemMedia[] {
@@ -359,8 +359,8 @@ function getMediaElements(where: AnyNode[]): FeedItemMedia[] {
 /**
  * Get one element by tag name.
  *
- * @param tagName Tag name to look for
- * @param node Node to search in
+ * @param tagName - Tag name to look for
+ * @param node - Node to search in
  * @returns The element or null
  */
 function getOneElement(
@@ -378,7 +378,7 @@ const ATOM_ALTERNATE = "http://www.iana.org/assignments/relation/alternate";
  * (a link without `rel` is `alternate`, and RFC 4287 also writes it as an
  * IANA URI), else the first link.
  *
- * @param nodes Children of the feed or entry.
+ * @param nodes - Children of the feed or entry.
  * @returns The link's `href`, if any.
  */
 function getAtomLink(nodes: AnyNode[]): string | undefined {
@@ -401,9 +401,9 @@ function getAtomLink(nodes: AnyNode[]): string | undefined {
 /**
  * Get the text content of an element with a certain tag name.
  *
- * @param tagName Tag name to look for.
- * @param where Node to search in.
- * @param shouldRecurse Whether to recurse into child nodes.
+ * @param tagName - Tag name to look for.
+ * @param where - Node to search in.
+ * @param shouldRecurse - Whether to recurse into child nodes.
  * @returns The text content of the element.
  */
 function fetch(
@@ -419,7 +419,7 @@ function fetch(
 /**
  * Trim the text of a feed field.
  *
- * @param text The text to trim.
+ * @param text - The text to trim.
  * @returns The trimmed text.
  */
 function trimCopy(text: string): string {
@@ -431,11 +431,11 @@ function trimCopy(text: string): string {
 /**
  * Adds a property to an object if it has a value.
  *
- * @param object Object to be extended.
- * @param property Property name.
- * @param tagName Tag name that contains the conditionally added property.
- * @param where Element to search for the property.
- * @param shouldRecurse Whether to recurse into child nodes.
+ * @param object - Object to be extended.
+ * @param property - Property name.
+ * @param tagName - Tag name that contains the conditionally added property.
+ * @param where - Element to search for the property.
+ * @param shouldRecurse - Whether to recurse into child nodes.
  */
 function addConditionally<Key extends PropertyKey>(
     object: Partial<Record<Key, string>>,
@@ -451,7 +451,7 @@ function addConditionally<Key extends PropertyKey>(
 /**
  * Checks if an element is a feed root node.
  *
- * @param value The name of the element to check.
+ * @param value - The name of the element to check.
  * @returns Whether an element is a feed root node.
  */
 function isValidFeed(value: string): boolean {

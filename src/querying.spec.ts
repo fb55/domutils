@@ -15,9 +15,9 @@ import { existsOne, filter, find, findAll, findOne } from "./querying.js";
  * Searches `<a><b><c><p>` below `depth` divs, with iterators for the
  * child lists of a, b and c that log their name when closed.
  *
- * @param depth Number of divs around `a`.
- * @param isMatch Function to test nodes on.
- * @param patch Changes the iterator of the named element's children.
+ * @param depth - Number of divs around `a`.
+ * @param isMatch - Function to test nodes on.
+ * @param patch - Changes the iterator of the named element's children.
  * @returns The result or error, and the names of the closed lists.
  */
 function findOneLogged(
@@ -69,8 +69,10 @@ describe("querying", () => {
         it("should narrow filtered nodes using a type guard", () => {
             const elements = filter(isTag, document);
             const text = filter(isText, document);
+
             expectTypeOf(elements).toEqualTypeOf<Element[]>();
             expectTypeOf(text).toEqualTypeOf<Text[]>();
+
             expect(elements.map((element) => element.name)).toEqual(["div"]);
             expect(text.map((node) => node.data)).toEqual([
                 "before",
@@ -87,8 +89,10 @@ describe("querying", () => {
                 false,
                 Number.POSITIVE_INFINITY,
             );
+
             expectTypeOf(text).toEqualTypeOf<Text[]>();
             expectTypeOf(directText).toEqualTypeOf<Text[]>();
+
             expect(text.map((node) => node.data)).toEqual(["before"]);
             expect(directText.map((node) => node.data)).toEqual([
                 "before",
@@ -98,8 +102,10 @@ describe("querying", () => {
             const isElement = (node: AnyNode): boolean => isTag(node);
             const filtered = filter(isElement, document);
             const found = find(isElement, document, true, 1);
+
             expectTypeOf(filtered).toEqualTypeOf<AnyNode[]>();
             expectTypeOf(found).toEqualTypeOf<AnyNode[]>();
+
             expect(filtered).toEqual(found);
         });
 
@@ -109,8 +115,10 @@ describe("querying", () => {
                 element.name === "div";
             const first = findOne(isDiv, document);
             const all = findAll(isDiv, document);
+
             expectTypeOf(first).toEqualTypeOf<Div | null>();
             expectTypeOf(all).toEqualTypeOf<Div[]>();
+
             expect(first?.name).toBe("div");
             expect(all).toEqual([first]);
             expect(findOne(isDiv, document, false)).toBeNull();
@@ -121,6 +129,7 @@ describe("querying", () => {
     describe("find", () => {
         it("should return no nodes for a zero limit", () => {
             const test = vi.fn(() => true);
+
             expect(find(test, someDeepNodes, true, 0)).toEqual([]);
             expect(test).not.toHaveBeenCalled();
         });
@@ -141,6 +150,7 @@ describe("querying", () => {
                 // oxlint-disable-next-line no-empty-function -- An iterator that yields nothing.
                 *value() {},
             });
+
             expect(find(() => true, nodes, false, 1)).toStrictEqual(
                 someDeepNodes.children,
             );
@@ -196,12 +206,15 @@ describe("querying", () => {
     describe("findOne", () => {
         it("searches deeply nested nodes without overflowing", () => {
             const nodes = parseDocument(`${"<div>".repeat(20_000)}<p></p>`);
+
             expect(findOne(() => false, nodes)).toBeNull();
+
             let visited = 0;
             const found = findOne((node) => {
                 visited++;
                 return node.name === "p";
             }, nodes);
+
             expect(found).toHaveProperty("name", "p");
             expect(visited).toBe(20_001);
         });
@@ -223,6 +236,7 @@ describe("querying", () => {
                     }
                 },
             });
+
             expect(findOne((element) => element.name === "i", nodes)).toBe(
                 selected,
             );
@@ -237,6 +251,7 @@ describe("querying", () => {
                     if (element.name === "p") throw error;
                     return false;
                 };
+
                 // oxlint-disable-next-line no-empty-function -- Leave the iterators unchanged.
                 expect(findOneLogged(depth, isMatch, () => {})).toEqual({
                     result: error,
@@ -292,6 +307,7 @@ describe("querying", () => {
                         };
                     },
                 );
+
                 expect((result as Error).message).toBe("c");
                 expect(log).toEqual(["c", "b", "a"]);
             }
@@ -300,6 +316,7 @@ describe("querying", () => {
         it("reads each iterator's `next` once", () => {
             for (const depth of [1, 300]) {
                 let reads = 0;
+
                 expect(
                     findOneLogged(
                         depth,
@@ -367,12 +384,15 @@ describe("querying", () => {
     describe("existsOne", () => {
         it("searches deeply nested nodes without overflowing", () => {
             const nodes = parseDocument(`${"<div>".repeat(20_000)}<p></p>`);
+
             expect(existsOne(() => false, nodes)).toBe(false);
+
             let visited = 0;
             const isFound = existsOne((node) => {
                 visited++;
                 return node.name === "p";
             }, nodes);
+
             expect(isFound).toBe(true);
             expect(visited).toBe(20_001);
         });
@@ -392,6 +412,7 @@ describe("querying", () => {
                         return children;
                     },
                 });
+
                 expect(
                     existsOne((element) => element.name === "p", nodes),
                 ).toBe(true);
@@ -407,6 +428,7 @@ describe("querying", () => {
                 if (element.name === "a") nodes.children.push(appended);
                 return element.name === "b";
             }, nodes);
+
             expect(isFound).toBe(true);
         });
 
@@ -414,6 +436,7 @@ describe("querying", () => {
             const [match] = parseDocument("<b></b>").children;
             const nodes: AnyNode[] = [];
             nodes[1] = match;
+
             expect(() => existsOne(() => true, nodes)).toThrow(TypeError);
         });
 
