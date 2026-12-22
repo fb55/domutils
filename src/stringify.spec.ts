@@ -84,6 +84,24 @@ describe("stringify", () => {
 
             expect(textContent(nodes)).toBe(text + items.join(""));
         });
+
+        it("Skips the content of a template element", () => {
+            // The parse5 htmlparser2 adapter stores `<template>` content in a child document.
+            const content = new Document([new Text("content")]);
+            const template = new Element("template", {}, [
+                content,
+                new Text("child"),
+            ]);
+            content.parent = template;
+            const div = new Element("div", {}, [
+                template,
+                new Document([new Text("nested")]),
+            ]);
+
+            expect(textContent(div)).toBe("childnested");
+            expect(textContent(content)).toBe("content");
+            expect(textContent([content])).toBe("content");
+        });
     });
 
     describe("innerText", () => {

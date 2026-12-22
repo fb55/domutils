@@ -5,6 +5,7 @@ import {
     hasChildren,
     isCDATA,
     isComment,
+    isDocument,
     isTag,
     isText,
 } from "domhandler";
@@ -52,7 +53,8 @@ export function getText(node: AnyNode | AnyNode[]): string {
 }
 
 /**
- * Get a node's text content. Ignores comments.
+ * Get a node's text content. Ignores comments and, as browsers do, the
+ * content of `<template>` elements.
  *
  * @category Stringify
  * @param node - Node to get the text content of.
@@ -147,6 +149,12 @@ function readNode(node: AnyNode, rule: TextRule): string | AnyNode[] {
         return isCDATA(node) ? node.children : "";
     }
     if (rule === "textContent") {
+        if (node.type === ElementType.Tag) {
+            // The parse5 htmlparser2 adapter keeps a `<template>`'s content as a child document.
+            return node.name === "template"
+                ? node.children.filter((child) => !isDocument(child))
+                : node.children;
+        }
         return !isComment(node) && hasChildren(node) ? node.children : "";
     }
     return (node.type === ElementType.Tag || isCDATA(node)) && hasChildren(node)
