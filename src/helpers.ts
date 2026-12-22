@@ -5,7 +5,7 @@ import { type AnyNode, hasChildren, type ParentNode } from "domhandler";
  * member.
  *
  * @category Helpers
- * @param nodes Nodes to filter.
+ * @param nodes - Nodes to filter.
  * @returns Remaining nodes that aren't contained by other nodes.
  */
 export function removeSubsets(nodes: AnyNode[]): AnyNode[] {
@@ -73,8 +73,8 @@ export const enum DocumentPosition {
  * https://www.w3.org/TR/DOM-Level-3-Core/glossary.html#dt-document-order
  *
  * @category Helpers
- * @param nodeA The first node to use in the comparison
- * @param nodeB The second node to use in the comparison
+ * @param nodeA - The first node to use in the comparison
+ * @param nodeB - The second node to use in the comparison
  * @returns A bitmask describing the input nodes' relative position.
  *
  * See https://dom.spec.whatwg.org/#dom-node-comparedocumentposition for
@@ -138,7 +138,7 @@ export function compareDocumentPosition(
  * to the same document, sort order is unspecified.
  *
  * @category Helpers
- * @param nodes Array of DOM nodes.
+ * @param nodes - Array of DOM nodes.
  * @returns Collection of unique nodes, sorted in document order.
  */
 export function uniqueSort<T extends AnyNode>(nodes: T[]): T[] {

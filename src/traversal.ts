@@ -11,7 +11,7 @@ import {
  * Get a node's children.
  *
  * @category Traversal
- * @param element Node to get the children of.
+ * @param element - Node to get the children of.
  * @returns `element`'s children, or an empty array.
  */
 export function getChildren(element: AnyNode): ChildNode[] {
@@ -22,7 +22,7 @@ export function getChildren(element: AnyNode): ChildNode[] {
  * Get a node's parent.
  *
  * @category Traversal
- * @param element Node to get the parent of.
+ * @param element - Node to get the parent of.
  * @returns `element`'s parent node, or `null` if `element` is a root node.
  */
 export function getParent(element: AnyNode): ParentNode | null;
@@ -38,7 +38,7 @@ export function getParent(element: AnyNode): ParentNode | null {
  * `next` to get all remaining nodes.
  *
  * @category Traversal
- * @param element Element to get the siblings of.
+ * @param element - Element to get the siblings of.
  * @returns `element`'s siblings, including `element`.
  */
 export function getSiblings(element: AnyNode): AnyNode[] {
@@ -63,8 +63,8 @@ export function getSiblings(element: AnyNode): AnyNode[] {
  * Gets an attribute from an element.
  *
  * @category Traversal
- * @param element Element to check.
- * @param name Attribute name to retrieve.
+ * @param element - Element to check.
+ * @param name - Attribute name to retrieve.
  * @returns The element's attribute value, or `undefined`.
  */
 export function getAttributeValue(
@@ -83,8 +83,8 @@ export function getAttributeValue(
  * Checks whether an element has an attribute.
  *
  * @category Traversal
- * @param element Element to check.
- * @param name Attribute name to look for.
+ * @param element - Element to check.
+ * @param name - Attribute name to look for.
  * @returns Returns whether `element` has the attribute `name`.
  */
 export function hasAttrib(element: Element, name: string): boolean {
@@ -98,7 +98,7 @@ export function hasAttrib(element: Element, name: string): boolean {
  * Get the tag name of an element.
  *
  * @category Traversal
- * @param element The element to get the name for.
+ * @param element - The element to get the name for.
  * @returns The tag name of `element`.
  */
 export function getName(element: Element): string {
@@ -109,7 +109,7 @@ export function getName(element: Element): string {
  * Returns the next element sibling of a node.
  *
  * @category Traversal
- * @param element The element to get the next sibling of.
+ * @param element - The element to get the next sibling of.
  * @returns `element`'s next sibling that is a tag, or `null` if there is no next
  * sibling.
  */
@@ -123,7 +123,7 @@ export function nextElementSibling(element: AnyNode): Element | null {
  * Returns the previous element sibling of a node.
  *
  * @category Traversal
- * @param element The element to get the previous sibling of.
+ * @param element - The element to get the previous sibling of.
  * @returns `element`'s previous sibling that is a tag, or `null` if there is no
  * previous sibling.
  */

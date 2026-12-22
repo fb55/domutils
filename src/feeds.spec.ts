@@ -59,12 +59,14 @@ describe("getFeed Atom link", () => {
         // RFC 4287 spells this relation with HTTP.
         const xml = `<feed><link rel="http://www.iana.org/assignments/relation/alternate" href="a"/><link rel="alternate" href="b"/></feed>`;
         const feed = getFeed(parseDocument(xml, { xmlMode: true }).children);
+
         expect(feed?.link).toBe("a");
     });
 
     it("falls back to the first direct link", () => {
         const xml = `<feed><entry><link rel="alternate" href="b"/></entry><link rel="self" href="a"/><link rel="edit" href="c"/></feed>`;
         const feed = getFeed(parseDocument(xml, { xmlMode: true }).children);
+
         expect(feed?.link).toBe("a");
     });
 });
@@ -82,6 +84,7 @@ describe("getFeed Atom author", () => {
         const feed = parseAtom(
             `${contents}<author><name>Feed author</name><email> feed@example.com </email></author>`,
         );
+
         expect(feed?.author).toBe("feed@example.com");
     });
 
@@ -94,6 +97,7 @@ describe("getFeed Atom author", () => {
             const feed = parseAtom(
                 `${contents}<author><name>Feed author</name></author>`,
             );
+
             expect(feed).not.toHaveProperty("author");
         },
     );
@@ -106,12 +110,14 @@ describe("getFeed Atom author", () => {
         const feed = parseAtom(
             "<author><name>No email</name></author><author><name>Empty</name><email> </email></author><author><name>First</name><email>first@example.com</email></author><author><name>Second</name><email>second@example.com</email></author>",
         );
+
         expect(feed?.author).toBe("first@example.com");
     });
 
     it("keeps an embedded feed's author on that feed", () => {
         const xml =
             '<related xmlns="urn:example"><feed xmlns="http://www.w3.org/2005/Atom"><author><email>other@example.com</email></author></feed></related>';
+
         expect(parseAtom(xml)).not.toHaveProperty("author");
     });
 
@@ -143,6 +149,7 @@ describe("getFeed Atom author", () => {
 
         // A direct author still comes before one inside another element.
         const wrapped = `<feed><wrapper><author><email>wrapped@example.com</email></author></wrapper>${author}</feed>`;
+
         expect(parseHtml(wrapped)?.author).toBe("feed@example.com");
         expect(
             getFeed(parseDocument(wrapped, { xmlMode: true }).children)?.author,
@@ -183,6 +190,7 @@ describe("getFeed Atom pubDate", () => {
         const xml =
             "<feed><updated>2024-06-10T12:00:00Z</updated><entry><updated>2024-06-09T12:00:00Z</updated><published>2024-01-02T03:04:05Z</published></entry><entry><published> </published><updated>2024-06-08T12:00:00Z</updated></entry><entry><content><published>2024-01-02T03:04:05Z</published></content></entry></feed>";
         const feed = getFeed(parseDocument(xml, { xmlMode: true }).children);
+
         expect(feed?.items.map((item) => item.pubDate)).toEqual([
             new Date("2024-01-02T03:04:05Z"),
             // An empty published date falls back to the update.
@@ -198,6 +206,7 @@ describe("getFeed Atom pubDate", () => {
         const xml =
             "<feed><entry><published>2024-01-02T03:04:05Z</published></entry></feed>";
         const feed = getFeed(parseDocument(xml, { xmlMode: true }).children);
+
         expect(feed?.items[0].pubDate).toEqual(
             new Date("2024-01-02T03:04:05Z"),
         );
