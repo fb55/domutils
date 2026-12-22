@@ -4,7 +4,6 @@ import {
     type AnyNode,
     hasChildren,
     isCDATA,
-    isComment,
     isDocument,
     isTag,
     isText,
@@ -66,7 +65,8 @@ export function textContent(node: AnyNode | AnyNode[]): string {
 }
 
 /**
- * Get a node's inner text, ignoring `<script>` and `<style>` tags. Ignores comments.
+ * Get a node's inner text, ignoring `<script>` and `<style>` tags. Ignores comments
+ * and the content of `<template>` elements.
  *
  * @category Stringify
  * @param node - Node to get the inner text of.
@@ -74,12 +74,7 @@ export function textContent(node: AnyNode | AnyNode[]): string {
  * @see {@link https://developer.mozilla.org/en-US/docs/Web/API/Node/innerText}
  */
 export function innerText(node: AnyNode | AnyNode[]): string {
-    if (Array.isArray(node)) return node.map(innerText).join("");
-    // Only expand a top-level document; nested ones hold `<template>` content.
-    return collectText(
-        node.type === ElementType.Root ? node.children : node,
-        "innerText",
-    );
+    return collectText(node, "innerText");
 }
 
 /**
@@ -148,16 +143,16 @@ function readNode(node: AnyNode, rule: TextRule): string | AnyNode[] {
         if (isTag(node)) return node.name === "br" ? "\n" : node.children;
         return isCDATA(node) ? node.children : "";
     }
-    if (rule === "textContent") {
-        if (node.type === ElementType.Tag) {
-            // The parse5 htmlparser2 adapter keeps a `<template>`'s content as a child document.
-            return node.name === "template"
-                ? node.children.filter((child) => !isDocument(child))
-                : node.children;
-        }
-        return !isComment(node) && hasChildren(node) ? node.children : "";
+    if (node.type === ElementType.Tag) {
+        // The parse5 htmlparser2 adapter keeps a `<template>`'s content as a child document.
+        return node.name === "template"
+            ? node.children.filter((child) => !isDocument(child))
+            : node.children;
     }
-    return (node.type === ElementType.Tag || isCDATA(node)) && hasChildren(node)
+    return hasChildren(node) &&
+        (rule === "textContent" ||
+            (node.type !== ElementType.Script &&
+                node.type !== ElementType.Style))
         ? node.children
         : "";
 }

@@ -109,7 +109,7 @@ describe("stringify", () => {
             expect(innerText(fixture[1])).toBe("    text ");
         });
 
-        it("extracts document text while ignoring scripts, styles, comments, and nested documents", () => {
+        it("extracts document text while ignoring scripts, styles, comments, and template content", () => {
             const document = parseDocument(
                 "before<br>after<!--ignored--><script>script</script><style>style</style>",
             );
@@ -131,6 +131,14 @@ describe("stringify", () => {
             expect(innerText(new Document([div]))).toBe("helloworld");
             expect(innerText(div)).toBe("helloworld");
             expect(innerText(template)).toBe("");
+        });
+
+        it("Reads nested documents other than template content", () => {
+            const div = new Element("div", {}, [
+                new Document([new Text("nested")]),
+            ]);
+
+            expect(innerText(div)).toBe("nested");
         });
 
         it("Handles deeply nested nodes", () => {
