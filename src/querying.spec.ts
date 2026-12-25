@@ -156,6 +156,14 @@ describe("querying", () => {
             );
         });
 
+        it("should keep every direct match up to the limit", () => {
+            const nodes = parseDocument("<a></a><b></b><c></c>").children;
+
+            expect(find(() => true, nodes, false, 2)).toStrictEqual(
+                nodes.slice(0, 2),
+            );
+        });
+
         it("should respect limit", () =>
             expect(
                 find(
