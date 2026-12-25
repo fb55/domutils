@@ -84,6 +84,24 @@ describe("stringify", () => {
 
             expect(textContent(nodes)).toBe(text + items.join(""));
         });
+
+        it("Skips the content of a template element", () => {
+            // The parse5 htmlparser2 adapter stores `<template>` content in a child document.
+            const content = new Document([new Text("content")]);
+            const template = new Element("template", {}, [
+                content,
+                new Text("child"),
+            ]);
+            content.parent = template;
+            const div = new Element("div", {}, [
+                template,
+                new Document([new Text("nested")]),
+            ]);
+
+            expect(textContent(div)).toBe("childnested");
+            expect(textContent(content)).toBe("content");
+            expect(textContent([content])).toBe("content");
+        });
     });
 
     describe("innerText", () => {
@@ -91,7 +109,7 @@ describe("stringify", () => {
             expect(innerText(fixture[1])).toBe("    text ");
         });
 
-        it("extracts document text while ignoring scripts, styles, comments, and nested documents", () => {
+        it("extracts document text while ignoring scripts, styles, comments, and template content", () => {
             const document = parseDocument(
                 "before<br>after<!--ignored--><script>script</script><style>style</style>",
             );
@@ -113,6 +131,14 @@ describe("stringify", () => {
             expect(innerText(new Document([div]))).toBe("helloworld");
             expect(innerText(div)).toBe("helloworld");
             expect(innerText(template)).toBe("");
+        });
+
+        it("Reads nested documents other than template content", () => {
+            const div = new Element("div", {}, [
+                new Document([new Text("nested")]),
+            ]);
+
+            expect(innerText(div)).toBe("nested");
         });
 
         it("Handles deeply nested nodes", () => {
