@@ -99,7 +99,9 @@ describe("querying", () => {
                 "after",
             ]);
 
-            const isElement = (node: AnyNode): boolean => isTag(node);
+            function isElement(node: AnyNode): boolean {
+                return isTag(node);
+            }
             const filtered = filter(isElement, document);
             const found = find(isElement, document, true, 1);
 
@@ -111,8 +113,9 @@ describe("querying", () => {
 
         it("should narrow element-only query results", () => {
             type Div = Element & { name: "div" };
-            const isDiv = (element: Element): element is Div =>
-                element.name === "div";
+            function isDiv(element: Element): element is Div {
+                return element.name === "div";
+            }
             const first = findOne(isDiv, document);
             const all = findAll(isDiv, document);
 
@@ -254,11 +257,11 @@ describe("querying", () => {
         it("closes every open list when the callback throws", () => {
             const error = new Error("callback");
             for (const depth of [1, 300]) {
-                const isMatch = (element: Element) => {
+                function isMatch(element: Element) {
                     // oxlint-disable-next-line vitest/no-conditional-in-test -- The callback throws on one element only.
                     if (element.name === "p") throw error;
                     return false;
-                };
+                }
 
                 // oxlint-disable-next-line no-empty-function -- Leave the iterators unchanged.
                 expect(findOneLogged(depth, isMatch, () => {})).toEqual({
