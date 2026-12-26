@@ -34,39 +34,34 @@ export function filter(
     shouldRecurse = true,
     limit: number = Number.POSITIVE_INFINITY,
 ): AnyNode[] {
-    return find(
-        isMatch,
-        Array.isArray(node) ? node : [node],
-        shouldRecurse,
-        limit,
-    );
+    return find(isMatch, node, shouldRecurse, limit);
 }
 
 /**
- * Search an array of nodes and their children for nodes passing a test function.
+ * Search a node or an array of nodes, and their children, for nodes passing a test function.
  *
  * @category Querying
  * @param isMatch - Function to test nodes on.
- * @param nodes - Array of nodes to search.
+ * @param nodes - Node or array of nodes to search.
  * @param shouldRecurse - Also consider child nodes.
  * @param limit - Maximum number of nodes to return.
  * @returns All nodes passing `isMatch`.
  */
 export function find<T extends AnyNode>(
     isMatch: (element: AnyNode) => element is T,
-    nodes: AnyNode[] | ParentNode,
+    nodes: AnyNode | AnyNode[],
     shouldRecurse: boolean,
     limit: number,
 ): T[];
 export function find(
     isMatch: (element: AnyNode) => boolean,
-    nodes: AnyNode[] | ParentNode,
+    nodes: AnyNode | AnyNode[],
     shouldRecurse: boolean,
     limit: number,
 ): AnyNode[];
 export function find(
     isMatch: (element: AnyNode) => boolean,
-    nodes: AnyNode[] | ParentNode,
+    nodes: AnyNode | AnyNode[],
     shouldRecurse: boolean,
     limit: number,
 ): AnyNode[] {
@@ -137,17 +132,17 @@ export function find(
  */
 export function findOne<T extends Element>(
     isMatch: (element: Element) => element is T,
-    nodes: AnyNode[] | ParentNode,
+    nodes: AnyNode | AnyNode[],
     shouldRecurse?: boolean,
 ): T | null;
 export function findOne(
     isMatch: (element: Element) => boolean,
-    nodes: AnyNode[] | ParentNode,
+    nodes: AnyNode | AnyNode[],
     shouldRecurse?: boolean,
 ): Element | null;
 export function findOne(
     isMatch: (element: Element) => boolean,
-    nodes: AnyNode[] | ParentNode,
+    nodes: AnyNode | AnyNode[],
     shouldRecurse = true,
 ): Element | null {
     const searchedNodes = Array.isArray(nodes) ? nodes : [nodes];
