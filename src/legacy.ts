@@ -1,6 +1,8 @@
 import type { ElementType } from "domelementtype";
 import { type AnyNode, type Element, isTag, isText } from "domhandler";
+
 import { filter, findOne } from "./querying.js";
+import { getAttributeValue } from "./traversal.js";
 
 type TestType = (element: AnyNode) => boolean;
 
@@ -24,10 +26,11 @@ export interface TestElementOpts {
 /**
  * A map of functions to check nodes against.
  */
-const Checks: Record<
-    string,
-    (value: string | undefined | ((inputString: string) => boolean)) => TestType
-> = {
+const Checks: Record<string, (value: TestElementOpts[string]) => TestType> & {
+    tag_type: (
+        value: string | undefined | ((type: ElementType) => boolean),
+    ) => TestType;
+} = {
     tag_name(name) {
         if (typeof name === "function") {
             return (element: AnyNode) => isTag(element) && name(element.name);
@@ -55,8 +58,8 @@ const Checks: Record<
  * Returns a function to check whether a node has an attribute with a particular
  * value.
  *
- * @param attrib Attribute to check.
- * @param value Attribute value to look for.
+ * @param attrib - Attribute to check.
+ * @param value - Attribute value to look for.
  * @returns A function to check whether the a node has an attribute with a
  *   particular value.
  */
@@ -66,18 +69,24 @@ function getAttribCheck(
 ): TestType {
     if (typeof value === "function") {
         return (element: AnyNode) =>
-            isTag(element) && value(element.attribs[attrib]);
+            isTag(element) &&
+            /*
+             * Absent attributes are passed as `undefined`, although the declared parameter type is `string`.
+             * TODO(next major): Type the parameter of attribute predicates in `TestElementOpts` as `string | undefined`.
+             */
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TODO(next major): Type the attribute predicate parameters of `TestElementOpts`, `getElementById` and `getElementsByClassName` as `string | undefined`, then drop this cast.
+            value(getAttributeValue(element, attrib) as string);
     }
     return (element: AnyNode) =>
-        isTag(element) && element.attribs[attrib] === value;
+        isTag(element) && getAttributeValue(element, attrib) === value;
 }
 
 /**
  * Returns a function that returns `true` if either of the input functions
  * returns `true` for a node.
  *
- * @param isFirstMatch First function to combine.
- * @param isSecondMatch Second function to combine.
+ * @param isFirstMatch - First function to combine.
+ * @param isSecondMatch - Second function to combine.
  * @returns A function taking a node and returning `true` if either of the input
  *   functions returns `true` for the node.
  */
@@ -93,7 +102,7 @@ function combineFuncs(
  * Returns a function that executes all checks in `options` and returns `true`
  * if any of them match a node.
  *
- * @param options An object describing nodes to look for.
+ * @param options - An object describing nodes to look for.
  * @returns A function that executes all checks in `options` and returns `true`
  *   if any of them match a node.
  */
@@ -111,11 +120,10 @@ function compileTest(options: TestElementOpts): TestType | null {
  * Checks whether a node matches the description in `options`.
  *
  * @category Legacy Query Functions
- * @param options An object describing nodes to look for.
- * @param node The element to test.
+ * @param options - An object describing nodes to look for.
+ * @param node - The element to test.
  * @returns Whether the element matches the description in `options`.
  */
-// eslint-disable-next-line unicorn/consistent-boolean-name -- Preserve the existing exported function name.
 export function testElement(options: TestElementOpts, node: AnyNode): boolean {
     const test = compileTest(options);
     return test ? test(node) : true;
@@ -125,10 +133,10 @@ export function testElement(options: TestElementOpts, node: AnyNode): boolean {
  * Returns all nodes that match `options`.
  *
  * @category Legacy Query Functions
- * @param options An object describing nodes to look for.
- * @param nodes Nodes to search through.
- * @param shouldRecurse Also consider child nodes.
- * @param limit Maximum number of nodes to return.
+ * @param options - An object describing nodes to look for.
+ * @param nodes - Nodes to search through.
+ * @param shouldRecurse - Also consider child nodes.
+ * @param limit - Maximum number of nodes to return.
  * @returns All nodes that match `options`.
  */
 export function getElements(
@@ -145,9 +153,9 @@ export function getElements(
  * Returns the node with the supplied ID.
  *
  * @category Legacy Query Functions
- * @param id The unique ID attribute value to look for.
- * @param nodes Nodes to search through.
- * @param shouldRecurse Also consider child nodes.
+ * @param id - The unique ID attribute value to look for.
+ * @param nodes - Nodes to search through.
+ * @param shouldRecurse - Also consider child nodes.
  * @returns The node with the supplied ID.
  */
 export function getElementById(
@@ -163,10 +171,10 @@ export function getElementById(
  * Returns all nodes with the supplied `tagName`.
  *
  * @category Legacy Query Functions
- * @param tagName Tag name to search for.
- * @param nodes Nodes to search through.
- * @param shouldRecurse Also consider child nodes.
- * @param limit Maximum number of nodes to return.
+ * @param tagName - Tag name to search for.
+ * @param nodes - Nodes to search through.
+ * @param shouldRecurse - Also consider child nodes.
+ * @param limit - Maximum number of nodes to return.
  * @returns All nodes with the supplied `tagName`.
  */
 export function getElementsByTagName(
@@ -175,6 +183,7 @@ export function getElementsByTagName(
     shouldRecurse = true,
     limit: number = Number.POSITIVE_INFINITY,
 ): Element[] {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The boolean callback only accepts nodes that pass isTag, but can also reject elements by name.
     return filter(
         Checks["tag_name"](tagName),
         nodes,
@@ -187,10 +196,10 @@ export function getElementsByTagName(
  * Returns all nodes with the supplied `className`.
  *
  * @category Legacy Query Functions
- * @param className Class name to search for.
- * @param nodes Nodes to search through.
- * @param shouldRecurse Also consider child nodes.
- * @param limit Maximum number of nodes to return.
+ * @param className - Class name to search for.
+ * @param nodes - Nodes to search through.
+ * @param shouldRecurse - Also consider child nodes.
+ * @param limit - Maximum number of nodes to return.
  * @returns All nodes with the supplied `className`.
  */
 export function getElementsByClassName(
@@ -199,6 +208,7 @@ export function getElementsByClassName(
     shouldRecurse = true,
     limit: number = Number.POSITIVE_INFINITY,
 ): Element[] {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The boolean callback only accepts nodes that pass isTag, but can also reject elements by class.
     return filter(
         getAttribCheck("class", className),
         nodes,
@@ -211,10 +221,10 @@ export function getElementsByClassName(
  * Returns all nodes with the supplied `type`.
  *
  * @category Legacy Query Functions
- * @param type Element type to look for.
- * @param nodes Nodes to search through.
- * @param shouldRecurse Also consider child nodes.
- * @param limit Maximum number of nodes to return.
+ * @param type - Element type to look for.
+ * @param nodes - Nodes to search through.
+ * @param shouldRecurse - Also consider child nodes.
+ * @param limit - Maximum number of nodes to return.
  * @returns All nodes with the supplied `type`.
  */
 export function getElementsByTagType(
@@ -223,10 +233,5 @@ export function getElementsByTagType(
     shouldRecurse = true,
     limit: number = Number.POSITIVE_INFINITY,
 ): AnyNode[] {
-    return filter(
-        Checks["tag_type"](type as string),
-        nodes,
-        shouldRecurse,
-        limit,
-    );
+    return filter(Checks.tag_type(type), nodes, shouldRecurse, limit);
 }
