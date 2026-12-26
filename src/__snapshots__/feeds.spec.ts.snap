@@ -32,7 +32,7 @@ exports[`getFeed > RDF_Example.xml 1`] = `
     {
       "description": "Great test content<br>A link: <a href="http://github.com">Github</a>",
       "id": "http://somefakesite/path/to/something.html",
-      "link": "http://somefakesite/path/to/something.html",
+      "link": "http://somefakesite/path/to/article.html",
       "media": [],
       "pubDate": 2011-11-04T16:35:17.000Z,
       "title": "Fast HTML Parsing",
