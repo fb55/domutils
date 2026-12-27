@@ -20,7 +20,8 @@
         "dist",
         "src",
         "!**/*.spec.ts",
-        "!**/__fixtures__/**"
+        "!**/__fixtures__/**",
+        "!**/__snapshots__/**"
     ],
     "type": "module",
     "sideEffects": false,
