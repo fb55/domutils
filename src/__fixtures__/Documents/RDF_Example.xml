@@ -23,7 +23,7 @@
 	<item rdf:about="http://somefakesite/path/to/something.html">
 		<title><![CDATA[ Fast HTML Parsing ]]></title>
 		<link>
-http://somefakesite/path/to/something.html
+http://somefakesite/path/to/article.html
 </link>
 		<description><![CDATA[
 Great test content<br>A link: <a href="http://github.com">Github</a>

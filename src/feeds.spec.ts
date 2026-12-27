@@ -52,6 +52,21 @@ describe("getFeed", () => {
         ]);
         expect(feed?.items[0].media).toHaveLength(2);
     });
+
+    it("uses rdf:about as the id only in RDF feeds and without a guid", () => {
+        const items = `<item rdf:about="a"><guid>g</guid></item><item rdf:about="b"/>`;
+        function ids(xml: string) {
+            return getFeed(
+                parseDocument(xml, { xmlMode: true }).children,
+            )?.items.map(({ id }) => id);
+        }
+
+        expect(ids(`<rdf:RDF>${items}</rdf:RDF>`)).toStrictEqual(["g", "b"]);
+        expect(ids(`<rss><channel>${items}</channel></rss>`)).toStrictEqual([
+            "g",
+            undefined,
+        ]);
+    });
 });
 
 describe("getFeed Atom link", () => {
