@@ -1,5 +1,5 @@
 import { ElementType } from "domelementtype";
-import type { AnyNode, Element } from "domhandler";
+import { type AnyNode, Element } from "domhandler";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import fixture from "./__fixtures__/fixture.js";
@@ -121,6 +121,17 @@ describe("legacy", () => {
             expect(
                 getElementsByClassName("class23", fixture, true),
             ).toHaveLength(0));
+
+        it("matches class names as whitespace-separated tokens", () => {
+            const both = new Element("div", { class: "foo bar" });
+            const barOnly = new Element("span", { class: "bar" });
+            const substring = new Element("p", { class: "foobar" });
+            const nodes = [both, barOnly, substring];
+
+            expect(getElementsByClassName("foo", nodes)).toEqual([both]);
+            expect(getElementsByClassName("foo bar", nodes)).toEqual([both]);
+            expect(getElementsByClassName("", nodes)).toEqual([]);
+        });
     });
 
     describe("getElementsByTagName", () => {

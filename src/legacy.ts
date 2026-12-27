@@ -195,7 +195,7 @@ export function getElementsByTagName(
  * Returns all nodes with the supplied `className`.
  *
  * @category Legacy Query Functions
- * @param className - Class name to search for.
+ * @param className - Class name(s) to search for, or a predicate on the `class` attribute.
  * @param nodes - Nodes to search through.
  * @param shouldRecurse - Also consider child nodes.
  * @param limit - Maximum number of nodes to return.
@@ -207,13 +207,31 @@ export function getElementsByClassName(
     shouldRecurse = true,
     limit: number = Number.POSITIVE_INFINITY,
 ): Element[] {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The boolean callback only accepts nodes that pass isTag, but can also reject elements by class.
+    if (typeof className === "function") {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The boolean callback only accepts nodes that pass isTag, but can also reject elements by class.
+        return filter(
+            getAttribCheck("class", className),
+            nodes,
+            shouldRecurse,
+            limit,
+        ) as Element[];
+    }
+    // Like the DOM method, a string is a list of class names to match as
+    // whitespace-separated tokens, not the whole `class` attribute.
+    const classNames = className.split(/\s+/u).filter(Boolean);
+    if (classNames.length === 0) return [];
     return filter(
-        getAttribCheck("class", className),
+        (element): element is Element => {
+            if (!isTag(element)) return false;
+            const value = getAttributeValue(element, "class");
+            if (value === undefined) return false;
+            const tokens = new Set(value.split(/\s+/u));
+            return classNames.every((name) => tokens.has(name));
+        },
         nodes,
         shouldRecurse,
         limit,
-    ) as Element[];
+    );
 }
 
 /**
