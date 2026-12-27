@@ -66,6 +66,20 @@ describe("querying", () => {
     describe("type guards", () => {
         const document = parseDocument("before<div>inside</div>after");
 
+        it("should accept single text and comment nodes", () => {
+            const [text, comment] = parseDocument("text<!--marker-->").children;
+            const found = find(isText, text, true, 1);
+
+            expectTypeOf(found).toEqualTypeOf<Text[]>();
+
+            expect(found).toEqual([text]);
+
+            const isMatch = vi.fn(() => true);
+
+            expect(findOne(isMatch, comment)).toBeNull();
+            expect(isMatch).not.toHaveBeenCalled();
+        });
+
         it("should narrow filtered nodes using a type guard", () => {
             const elements = filter(isTag, document);
             const text = filter(isText, document);
