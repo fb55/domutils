@@ -237,4 +237,17 @@ describe("getFeed media content", () => {
             }),
         );
     });
+
+    it("sets isDefault for the values true, in any case, and 1", () => {
+        const xml = `<rss><channel><item>${["FALSE", "True", "0", "1"].map((value) => `<media:content isDefault="${value}"/>`).join("")}</item></channel></rss>`;
+        const media = getFeed(parseDocument(xml, { xmlMode: true }).children)
+            ?.items[0].media;
+
+        expect(media?.map(({ isDefault }) => isDefault)).toStrictEqual([
+            false,
+            true,
+            false,
+            true,
+        ]);
+    });
 });

@@ -330,11 +330,13 @@ const MEDIA_NUMBERS = [
 function getMediaElements(where: AnyNode[]): FeedItemMedia[] {
     return getElementsByTagName("media:content", where).map((element) => {
         const { attribs } = element;
+        const isDefault = (attribs["isDefault"] || "").toLowerCase();
 
         const media: FeedItemMedia = {
             // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Legacy feed results pass through unknown media values while the public type lists the standard values.
             medium: attribs["medium"] as FeedItemMediaMedium | undefined,
-            isDefault: Boolean(attribs["isDefault"]),
+            // Media RSS uses `true`; some feeds, such as SmugMug's, use `1`.
+            isDefault: isDefault === "true" || isDefault === "1",
         };
 
         for (const attrib of MEDIA_KEYS_STRING) {
