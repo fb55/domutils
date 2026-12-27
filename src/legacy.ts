@@ -163,7 +163,6 @@ export function getElementById(
     nodes: AnyNode | AnyNode[],
     shouldRecurse = true,
 ): Element | null {
-    if (!Array.isArray(nodes)) nodes = [nodes];
     return findOne(getAttribCheck("id", id), nodes, shouldRecurse);
 }
 
