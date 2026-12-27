@@ -17,11 +17,7 @@
         "url": "https://github.com/fb55/domutils?sponsor=1"
     },
     "files": [
-        "dist",
-        "src",
-        "!**/*.spec.ts",
-        "!**/__fixtures__/**",
-        "!**/__snapshots__/**"
+        "dist"
     ],
     "type": "module",
     "sideEffects": false,
