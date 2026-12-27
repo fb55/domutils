@@ -25,7 +25,6 @@ export function getChildren(element: AnyNode): ChildNode[] {
  * @param element - Node to get the parent of.
  * @returns `element`'s parent node, or `null` if `element` is a root node.
  */
-export function getParent(element: AnyNode): ParentNode | null;
 export function getParent(element: AnyNode): ParentNode | null {
     return element.parent ?? null;
 }

@@ -125,7 +125,6 @@ export function appendChild(parent: ParentNode, child: ChildNode): void {
     if (isInclusiveAncestor(child, parent)) return;
     removeElement(child);
 
-    child.next = null;
     child.parent = parent;
 
     parent.children.push(child);
@@ -134,8 +133,6 @@ export function appendChild(parent: ParentNode, child: ChildNode): void {
         const sibling = parent.children[parent.children.length - 2];
         sibling.next = child;
         child.prev = sibling;
-    } else {
-        child.prev = null;
     }
 }
 
@@ -181,12 +178,9 @@ export function prependChild(parent: ParentNode, child: ChildNode): void {
     removeElement(child);
 
     child.parent = parent;
-    child.prev = null;
 
     parent.children.unshift(child);
-    if (parent.children.length === 1) {
-        child.next = null;
-    } else {
+    if (parent.children.length > 1) {
         const [, sibling] = parent.children;
         sibling.prev = child;
         child.next = sibling;
