@@ -6,8 +6,6 @@
         "moduleResolution": "nodenext",
         "lib": ["ES2022"],
         "declaration": true,
-        "declarationMap": true,
-        "sourceMap": true,
         "noEmit": true,
         "types": ["node"],
         "skipLibCheck": true,
