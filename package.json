@@ -43,7 +43,6 @@
         "test:vi": "vitest run"
     },
     "dependencies": {
-        "dom-serializer": "^3.2.0",
         "domelementtype": "^3.0.0",
         "domhandler": "^6.0.0"
     },

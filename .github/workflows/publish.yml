@@ -33,7 +33,6 @@ jobs:
                         version: p.version,
                         exports: { ".": "./src/index.ts" },
                         imports: {
-                            "dom-serializer": `jsr:@cheerio/dom-serializer@${p.dependencies["dom-serializer"]}`,
                             "domelementtype": `jsr:@cheerio/domelementtype@${p.dependencies.domelementtype}`,
                             "domhandler": `jsr:@cheerio/domhandler@${p.dependencies.domhandler}`,
                         },

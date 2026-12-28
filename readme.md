@@ -4,6 +4,8 @@ Utilities for working with [htmlparser2](https://github.com/fb55/htmlparser2)'s 
 
 All functions are exported as a single module. Look [through the docs](https://domutils.js.org/modules.html) to see what is available.
 
+To turn a DOM back into HTML or XML, use [dom-serializer](https://github.com/cheeriojs/dom-serializer).
+
 ## Ecosystem
 
 | Name                                                          | Description                                             |
