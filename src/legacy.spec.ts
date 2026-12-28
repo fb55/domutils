@@ -132,6 +132,18 @@ describe("legacy", () => {
             expect(getElementsByClassName("foo bar", nodes)).toEqual([both]);
             expect(getElementsByClassName("", nodes)).toEqual([]);
         });
+
+        it("splits class names only on ASCII whitespace", () => {
+            const nbsp = new Element("div", { class: "foo\u00A0bar" });
+            const nodes = [nbsp];
+
+            // NBSP is part of the class name, not a separator.
+            expect(getElementsByClassName("foo", nodes)).toEqual([]);
+            expect(getElementsByClassName("foo\u00A0bar", nodes)).toEqual([
+                nbsp,
+            ]);
+            expect(getElementsByClassName("\u00A0", nodes)).toEqual([]);
+        });
     });
 
     describe("getElementsByTagName", () => {

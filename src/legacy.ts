@@ -217,15 +217,17 @@ export function getElementsByClassName(
         ) as Element[];
     }
     // Like the DOM method, a string is a list of class names to match as
-    // whitespace-separated tokens, not the whole `class` attribute.
-    const classNames = className.split(/\s+/u).filter(Boolean);
+    // ASCII-whitespace-separated tokens, not the whole `class` attribute.
+    // (DOM class lists split only on ASCII whitespace; NBSP etc. stay
+    // part of a class name.)
+    const classNames = className.split(/[\t\n\f\r ]+/u).filter(Boolean);
     if (classNames.length === 0) return [];
     return filter(
         (element): element is Element => {
             if (!isTag(element)) return false;
             const value = getAttributeValue(element, "class");
             if (value === undefined) return false;
-            const tokens = new Set(value.split(/\s+/u));
+            const tokens = new Set(value.split(/[\t\n\f\r ]+/u));
             return classNames.every((name) => tokens.has(name));
         },
         nodes,
