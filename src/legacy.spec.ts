@@ -124,12 +124,22 @@ describe("legacy", () => {
 
         it("matches class names as whitespace-separated tokens", () => {
             const both = new Element("div", { class: "foo bar" });
+            const superset = new Element("div", {
+                class: "foobar\tbar foo",
+            });
             const barOnly = new Element("span", { class: "bar" });
             const substring = new Element("p", { class: "foobar" });
-            const nodes = [both, barOnly, substring];
+            const empty = new Element("p", { class: "" });
+            const nodes = [both, superset, barOnly, substring, empty];
 
-            expect(getElementsByClassName("foo", nodes)).toEqual([both]);
-            expect(getElementsByClassName("foo bar", nodes)).toEqual([both]);
+            expect(getElementsByClassName("foo", nodes)).toEqual([
+                both,
+                superset,
+            ]);
+            expect(getElementsByClassName(" foo\nbar ", nodes)).toEqual([
+                both,
+                superset,
+            ]);
             expect(getElementsByClassName("", nodes)).toEqual([]);
         });
 
