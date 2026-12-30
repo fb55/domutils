@@ -67,6 +67,24 @@ describe("getFeed", () => {
             undefined,
         ]);
     });
+
+    it("reads the channel's dc:date when there is no lastBuildDate", () => {
+        function updated(channel: string) {
+            const xml = `<rdf:RDF><channel>${channel}</channel><item><dc:date>2026-01-01T00:00:00Z</dc:date></item></rdf:RDF>`;
+            return getFeed(parseDocument(xml, { xmlMode: true }).children)
+                ?.updated;
+        }
+        const dcDate = "<dc:date>2026-01-02T03:04:05+00:00</dc:date>";
+
+        expect(updated(dcDate)).toStrictEqual(new Date("2026-01-02T03:04:05Z"));
+        expect(
+            updated(
+                `${dcDate}<lastBuildDate>Sat, 03 Jan 2026 00:00:00 GMT</lastBuildDate>`,
+            ),
+        ).toStrictEqual(new Date("2026-01-03T00:00:00Z"));
+        // The date of an item is not the date of the feed.
+        expect(updated("")).toBeUndefined();
+    });
 });
 
 describe("getFeed Atom link", () => {

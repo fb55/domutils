@@ -303,7 +303,7 @@ function getRssFeed(feedRoot: Element, items: Element[]): Feed {
     addConditionally(feed, "link", "link", childs);
     addConditionally(feed, "description", "description", childs);
 
-    const updated = fetch("lastBuildDate", childs);
+    const updated = fetch("lastBuildDate", childs) || fetch("dc:date", childs);
     if (updated) {
         feed.updated = new Date(updated);
     }
