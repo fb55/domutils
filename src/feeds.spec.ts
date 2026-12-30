@@ -69,6 +69,57 @@ describe("getFeed", () => {
     });
 });
 
+describe("getFeed RSS metadata", () => {
+    it.each([{}, { xmlMode: true }, { xmlMode: true, lowerCaseTags: true }])(
+        "reads mixed-case RSS fields with parser options %j",
+        (options) => {
+            const xml = `<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>
+            <title>Feed</title>
+            <lastBuildDate>Tue, 02 Jan 2024 12:00:00 GMT</lastBuildDate>
+            <managingEditor> editor@example.com </managingEditor>
+            <item><title>Entry</title>
+                <pubDate>Mon, 01 Jan 2024 12:00:00 GMT</pubDate>
+                <dc:date>2023-01-01T00:00:00Z</dc:date>
+            </item>
+            <item><title>Another entry</title>
+                <pubDate>Wed, 03 Jan 2024 12:00:00 GMT</pubDate>
+            </item>
+        </channel></rss>`;
+            const feed = getFeed(parseDocument(xml, options).children);
+
+            expect(feed).toMatchObject({
+                updated: new Date("2024-01-02T12:00:00Z"),
+                author: "editor@example.com",
+                items: [
+                    { pubDate: new Date("2024-01-01T12:00:00Z") },
+                    { pubDate: new Date("2024-01-03T12:00:00Z") },
+                ],
+            });
+        },
+    );
+
+    it("keeps the dc:date fallback and ignores nested publication dates", () => {
+        const xml = `<rss><channel><item>
+            <description><pubDate>Mon, 01 Jan 2024 12:00:00 GMT</pubDate></description>
+            <pubDate> </pubDate><dc:date>2024-02-01T12:00:00Z</dc:date>
+        </item></channel></rss>`;
+
+        expect(parseHtml(xml)?.items[0].pubDate).toEqual(
+            new Date("2024-02-01T12:00:00Z"),
+        );
+    });
+
+    it("leaves absent RSS metadata unset", () => {
+        const feed = parseHtml(
+            "<rss><channel><item><title>Entry</title></item></channel></rss>",
+        );
+
+        expect(feed).not.toHaveProperty("updated");
+        expect(feed).not.toHaveProperty("author");
+        expect(feed?.items[0]).not.toHaveProperty("pubDate");
+    });
+});
+
 describe("getFeed Atom link", () => {
     it("takes the first alternate link in either spelling", () => {
         // RFC 4287 spells this relation with HTTP.

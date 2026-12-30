@@ -292,7 +292,10 @@ function getRssFeed(feedRoot: Element, items: Element[]): Feed {
             addConditionally(entry, "link", "link", children);
             addConditionally(entry, "description", "description", children);
             const pubDate =
-                fetch("pubDate", children) || fetch("dc:date", children);
+                fetch(
+                    (name) => name === "pubDate" || name === "pubdate",
+                    children,
+                ) || fetch("dc:date", children);
             if (pubDate) entry.pubDate = new Date(pubDate);
 
             return entry;
@@ -303,12 +306,21 @@ function getRssFeed(feedRoot: Element, items: Element[]): Feed {
     addConditionally(feed, "link", "link", childs);
     addConditionally(feed, "description", "description", childs);
 
-    const updated = fetch("lastBuildDate", childs);
+    const updated = fetch(
+        (name) => name === "lastBuildDate" || name === "lastbuilddate",
+        childs,
+    );
     if (updated) {
         feed.updated = new Date(updated);
     }
 
-    addConditionally(feed, "author", "managingEditor", childs, true);
+    addConditionally(
+        feed,
+        "author",
+        (name) => name === "managingEditor" || name === "managingeditor",
+        childs,
+        true,
+    );
 
     return feed;
 }
@@ -413,7 +425,7 @@ function getAtomLink(nodes: AnyNode[]): string | undefined {
  * @returns The text content of the element.
  */
 function fetch(
-    tagName: string,
+    tagName: string | ((name: string) => boolean),
     where: AnyNode | AnyNode[],
     shouldRecurse = false,
 ): string {
@@ -446,7 +458,7 @@ function trimCopy(text: string): string {
 function addConditionally<Key extends PropertyKey>(
     object: Partial<Record<Key, string>>,
     property: Key,
-    tagName: string,
+    tagName: string | ((name: string) => boolean),
     where: AnyNode[],
     shouldRecurse = false,
 ): void {
