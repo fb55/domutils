@@ -34,9 +34,7 @@ export function getInnerHTML(
     node: AnyNode,
     options?: DomSerializerOptions,
 ): string {
-    return hasChildren(node)
-        ? node.children.map((child) => renderHTML(child, options)).join("")
-        : "";
+    return hasChildren(node) ? renderHTML(node.children, options) : "";
 }
 
 /**

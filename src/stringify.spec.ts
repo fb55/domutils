@@ -1,6 +1,7 @@
+import renderHTML from "dom-serializer";
 import { Document, Element, Text } from "domhandler";
 import { parseDocument } from "htmlparser2";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import fixture from "./__fixtures__/fixture.js";
 import {
@@ -10,6 +11,8 @@ import {
     innerText,
     textContent,
 } from "./index.js";
+
+vi.mock(import("dom-serializer"), { spy: true });
 
 describe("stringify", () => {
     const deeplyNested = parseDocument(
@@ -27,9 +30,16 @@ describe("stringify", () => {
 
     describe("getInnerHTML", () => {
         it("Correctly renders the inner HTML", () => {
+            const options = { xmlMode: false };
+            vi.mocked(renderHTML).mockClear();
+
             // oxlint-disable-next-line typescript/no-deprecated -- Exercise the legacy inner HTML API directly.
-            expect(getInnerHTML(fixture[1])).toBe(
+            expect(getInnerHTML(fixture[1], options)).toBe(
                 " <script>text</script> <!-- comment --> <tag2> text </tag2>",
+            );
+            expect(renderHTML).toHaveBeenCalledExactlyOnceWith(
+                expect.any(Array),
+                options,
             );
         });
     });
