@@ -45,11 +45,11 @@ describe("legacy", () => {
 
     it("getElementById returns the first match or `null`", () => {
         const nodes = parseDocument(
-            'text<p id="a"><b id="b"></b></p><b id="b"></b>',
+            'text<p><b id="b"></b></p><b id="b"></b><i id="a"></i>',
         ).children;
-        const [, p] = nodes as Element[];
+        const [, p, , i] = nodes as Element[];
 
-        expect(getElementById((id) => id === "a", nodes)).toBe(p);
+        expect(getElementById((id) => id === "a", nodes)).toBe(i);
         expect(getElementById("b", nodes)).toBe(p.children[0]);
         expect(getElementById("c", nodes)).toBeNull();
     });
