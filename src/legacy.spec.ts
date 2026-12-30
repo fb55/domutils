@@ -44,9 +44,13 @@ describe("legacy", () => {
     });
 
     it("getElementById returns the first match or `null`", () => {
-        const nodes = parseDocument('text<b id="b"></b>').children;
+        const nodes = parseDocument(
+            'text<p id="a"><b id="b"></b></p><b id="b"></b>',
+        ).children;
+        const [, p] = nodes as Element[];
 
-        expect(getElementById("b", nodes)).toBe(nodes[1]);
+        expect(getElementById((id) => id === "a", nodes)).toBe(p);
+        expect(getElementById("b", nodes)).toBe(p.children[0]);
         expect(getElementById("c", nodes)).toBeNull();
     });
 
