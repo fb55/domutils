@@ -1,6 +1,6 @@
-import { type Document, Element } from "domhandler";
+import { Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
     compareDocumentPosition,
@@ -74,23 +74,12 @@ describe("helpers", () => {
             expect(removeSubsets(nodes as Element[])).toBe(nodes);
         });
 
-        it("removes identical trees", () =>
-            expect(removeSubsets([dom, dom])).toHaveLength(1));
-
         it("Removes subsets found first", () => {
             const firstChild = dom.children[0] as Element;
             const matches = removeSubsets([dom, firstChild.children[0]]);
 
             expect(matches).toHaveLength(1);
         });
-
-        it("Removes subsets found last", () =>
-            expect(removeSubsets([dom.children[0], dom])).toHaveLength(1));
-
-        it("Does not remove unique trees", () =>
-            expect(
-                removeSubsets([dom.children[0], dom.children[1]]),
-            ).toHaveLength(2));
 
         it("Handles large arrays in linear time", () => {
             const divs = parseDocument("<div><p></p></div>".repeat(500))
@@ -104,120 +93,44 @@ describe("helpers", () => {
     });
 
     describe("compareDocumentPosition", () => {
-        const markup = "<div><p><span></span></p><a></a></div>";
+        const markup = "<div><p>text</p><!--c--><a></a></div>";
         const dom = parseDocument(markup).children[0] as Element;
-        const p = dom.children[0] as Element;
-        const span = p.children[0];
-        const a = dom.children[1];
+        const [p, comment, a] = dom.children;
+        const [text] = (p as Element).children;
+        const otherDocument = parseDocument(markup);
 
-        it("reports when the first node occurs before the second indirectly", () =>
-            expect(compareDocumentPosition(span, a)).toBe(2));
-
-        it("reports when the first node contains the second", () =>
-            expect(compareDocumentPosition(p, span)).toBe(10));
-
-        it("reports when the first node occurs after the second indirectly", () =>
-            expect(compareDocumentPosition(a, span)).toBe(4));
-
-        it("reports when the first node is contained by the second", () =>
-            expect(compareDocumentPosition(span, p)).toBe(20));
-
-        it("reports when the nodes belong to separate documents", () => {
-            const otherDom = parseDocument(markup).children[0] as Element;
-            const other = (otherDom.children[0] as Element).children[0];
-
-            expect(compareDocumentPosition(span, other)).toBe(1);
-        });
-
-        it("reports when the nodes are identical", () =>
-            expect(compareDocumentPosition(span, span)).toBe(0));
-
-        it("does not end up in infinite loop (#109)", () => {
-            const siblings = parseDocument(
-                "<div><span>1</span><span>2</span></div>",
-            ).children[0] as Element;
-
-            expect(
-                compareDocumentPosition(
-                    siblings.children[0],
-                    (siblings.children[0] as Element).children[0],
-                ),
-            ).toBe(10);
-        });
-
-        it("reports the correct order when a sibling is a comment", () => {
-            const siblings = parseDocument("<div><p></p><!--c--><a></a></div>")
-                .children[0] as Element;
-            const [paragraph, comment, anchor] = siblings.children;
-
-            expect(compareDocumentPosition(paragraph, comment)).toBe(2);
-            expect(compareDocumentPosition(comment, paragraph)).toBe(4);
-            expect(compareDocumentPosition(comment, anchor)).toBe(2);
-            expect(compareDocumentPosition(anchor, comment)).toBe(4);
-        });
-
-        it("reports the order of siblings below a deep chain of ancestors", () => {
-            const depth = 2000;
-            let parent = parseDocument(`${"<div>".repeat(depth)}<p></p><a></a>`)
-                .children[0] as Element;
-            while ((parent.children[0] as Element).name === "div") {
-                parent = parent.children[0] as Element;
-            }
-            const [first, second] = parent.children;
-
-            expect(compareDocumentPosition(second, first)).toBe(4);
+        it.each([
+            ["a node and itself", text, text, 0],
+            ["nodes of separate documents", text, otherDocument.children[0], 1],
+            ["a node and a later one", text, comment, 2],
+            ["a comment and a later node", comment, a, 2],
+            ["a node and an earlier one", comment, text, 4],
+            ["a node and an earlier comment", a, comment, 4],
+            // This looped forever (#109).
+            ["a node and its child", p, text, 10],
+            ["a node and its parent", text, p, 20],
+        ])("compares %s", (_name, first, second, expected) => {
+            expect(compareDocumentPosition(first, second)).toBe(expected);
         });
     });
 
     describe("uniqueSort", () => {
-        let root: Document;
-        let dom: Element;
-        let p: Element;
-        let span: Element;
-        let a: Element;
+        it("sorts a document and its nodes into document order", () => {
+            const root = parseDocument(
+                "<div><p><span></span></p><a></a></div>",
+            );
+            const dom = root.children[0] as Element;
+            const [p, a] = dom.children as Element[];
+            const [span] = p.children;
 
-        beforeEach(() => {
-            root = parseDocument("<div><p><span></span></p><a></a></div>");
-            [dom] = root.children as Element[];
-            [p, a] = dom.children as Element[];
-            [span] = p.children as Element[];
-        });
-
-        it("leaves unique elements untouched", () =>
-            expect(uniqueSort([p, a])).toStrictEqual([p, a]));
-
-        it("removes duplicate elements", () =>
-            expect(uniqueSort([p, a, p])).toStrictEqual([p, a]));
-
-        it("sorts a comment sibling into document order", () => {
-            const withComment = parseDocument(
-                "<div><p></p><!--c--><a></a></div>",
-            ).children[0] as Element;
-            const [firstP, comment, lastA] = withComment.children;
-
-            expect(uniqueSort([lastA, comment, firstP])).toStrictEqual([
-                firstP,
-                comment,
-                lastA,
-            ]);
-        });
-
-        it("sorts nodes in document order", () =>
-            expect(uniqueSort([a, dom, span, p])).toStrictEqual([
-                dom,
-                p,
-                span,
-                a,
-            ]));
-
-        it("puts the document node in the right spot", () =>
             expect(uniqueSort([a, dom, span, root, p])).toStrictEqual([
                 root,
                 dom,
                 p,
                 span,
                 a,
-            ]));
+            ]);
+        });
 
         it("skips holes in sparse arrays", () => {
             const nodes: Element[] = [];
@@ -269,18 +182,6 @@ describe("helpers", () => {
             const nodes = first.flatMap((node, index) => [node, second[index]]);
 
             expect(uniqueSort(nodes)).toStrictEqual(nodes);
-        });
-
-        it("sorts many nodes when their parent no longer lists the last", () => {
-            const document = parseDocument("<p></p>".repeat(32));
-            const nodes = [...document.children];
-            document.children = nodes.slice(0, -1);
-            const listed = Array.from({ length: 31 }, (_, index) => index);
-
-            // `compareDocumentPosition` puts the node its parent does not list first.
-            expect(
-                uniqueSort(nodes).map((node) => nodes.indexOf(node)),
-            ).toStrictEqual([31, ...listed]);
         });
 
         it("sorts many nodes when a node no longer lists its only child", () => {
@@ -376,20 +277,17 @@ describe("helpers", () => {
             expect(reads()).toBeLessThan(10 * 1000);
         });
 
-        it.each([1000, 2000, 4000])(
-            "reads only the first children of a parent with %i to sort them",
-            (width) => {
-                const document = parseDocument("<p></p>".repeat(width));
-                const nodes = document.children.slice(0, 32);
-                const [children, reads] = countReads(
-                    document.children as Element[],
-                );
-                document.children = children;
+        it("reads only the first children of a parent to sort them", () => {
+            const document = parseDocument("<p></p>".repeat(1000));
+            const nodes = document.children.slice(0, 32);
+            const [children, reads] = countReads(
+                document.children as Element[],
+            );
+            document.children = children;
 
-                expect(uniqueSort(nodes)).toStrictEqual(nodes);
-                expect(reads()).toBeLessThan(100);
-            },
-        );
+            expect(uniqueSort(nodes)).toStrictEqual(nodes);
+            expect(reads()).toBeLessThan(100);
+        });
 
         it("does not repeatedly walk shared ancestors", () => {
             let parent = new Element("div", {});

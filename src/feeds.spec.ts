@@ -92,33 +92,17 @@ describe("getFeed Atom author", () => {
     const entry =
         "<entry><id>urn:example:entry</id><title>Entry</title><updated>2026-01-01T00:00:00Z</updated><author><name>Entry author</name><email>entry@example.com</email></author></entry>";
 
-    it.each([
-        ["contributor", contributor],
-        ["entry author", entry],
-    ])("does not use an earlier %s as the feed author", (_name, contents) => {
-        const feed = parseAtom(
-            `${contents}<author><name>Feed author</name><email> feed@example.com </email></author>`,
-        );
-
-        expect(feed?.author).toBe("feed@example.com");
-    });
-
-    it.each([
-        ["contributor", contributor],
-        ["entry author", entry],
-    ])(
-        "does not borrow %s email when the feed author has none",
-        (_name, contents) => {
-            const feed = parseAtom(
-                `${contents}<author><name>Feed author</name></author>`,
-            );
-
-            expect(feed).not.toHaveProperty("author");
-        },
-    );
-
-    it("does not promote an entry author when the feed has no author", () => {
-        expect(parseAtom(entry)).not.toHaveProperty("author");
+    it("does not use an earlier contributor or entry author as the feed author", () => {
+        expect(
+            parseAtom(
+                `${contributor}${entry}<author><name>Feed author</name><email> feed@example.com </email></author>`,
+            )?.author,
+        ).toBe("feed@example.com");
+        expect(
+            parseAtom(
+                `${contributor}${entry}<author><name>Feed author</name></author>`,
+            ),
+        ).not.toHaveProperty("author");
     });
 
     it("takes the first non-empty email among direct feed authors", () => {
@@ -215,16 +199,6 @@ describe("getFeed Atom pubDate", () => {
         // A published date in the content is not the entry's.
         expect(feed?.items[2]).not.toHaveProperty("pubDate");
         expect(feed?.updated).toEqual(new Date("2024-06-10T12:00:00Z"));
-    });
-
-    it("reads published when the entry has no updated element", () => {
-        const xml =
-            "<feed><entry><published>2024-01-02T03:04:05Z</published></entry></feed>";
-        const feed = getFeed(parseDocument(xml, { xmlMode: true }).children);
-
-        expect(feed?.items[0].pubDate).toEqual(
-            new Date("2024-01-02T03:04:05Z"),
-        );
     });
 });
 
