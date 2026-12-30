@@ -1,5 +1,5 @@
 import { ElementType } from "domelementtype";
-import type { AnyNode, Element } from "domhandler";
+import { type AnyNode, Element } from "domhandler";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import fixture from "./__fixtures__/fixture.js";
@@ -121,6 +121,39 @@ describe("legacy", () => {
             expect(
                 getElementsByClassName("class23", fixture, true),
             ).toHaveLength(0));
+
+        it("matches class names as whitespace-separated tokens", () => {
+            const both = new Element("div", { class: "foo bar" });
+            const superset = new Element("div", {
+                class: "foobar\tbar foo",
+            });
+            const barOnly = new Element("span", { class: "bar" });
+            const substring = new Element("p", { class: "foobar" });
+            const empty = new Element("p", { class: "" });
+            const nodes = [both, superset, barOnly, substring, empty];
+
+            expect(getElementsByClassName("foo", nodes)).toEqual([
+                both,
+                superset,
+            ]);
+            expect(getElementsByClassName(" foo\nbar ", nodes)).toEqual([
+                both,
+                superset,
+            ]);
+            expect(getElementsByClassName("", nodes)).toEqual([]);
+        });
+
+        it("splits class names only on ASCII whitespace", () => {
+            const nbsp = new Element("div", { class: "foo\u00A0bar" });
+            const nodes = [nbsp];
+
+            // NBSP is part of the class name, not a separator.
+            expect(getElementsByClassName("foo", nodes)).toEqual([]);
+            expect(getElementsByClassName("foo\u00A0bar", nodes)).toEqual([
+                nbsp,
+            ]);
+            expect(getElementsByClassName("\u00A0", nodes)).toEqual([]);
+        });
     });
 
     describe("getElementsByTagName", () => {

@@ -6,6 +6,10 @@ import { getAttributeValue } from "./traversal.js";
 
 type TestType = (element: AnyNode) => boolean;
 
+/** Class names are separated by ASCII whitespace only, `\s` would match more. */
+const classSeparators = " \t\n\f\r";
+const reClassNames = new RegExp(`[^${classSeparators}]+`, "gu");
+
 /**
  * An object with keys to check elements against. If a key is `tag_name`,
  * `tag_type` or `tag_contains`, it will check the value against that specific
@@ -192,14 +196,17 @@ export function getElementsByTagName(
 }
 
 /**
- * Returns all nodes with the supplied `className`.
+ * Returns all nodes with the supplied class names.
  *
  * @category Legacy Query Functions
- * @param className - Class name to search for.
+ * @param className - Class names to search for, separated by ASCII whitespace.
+ *   A node matches if it has all of them, in any order; a string without class
+ *   names matches nothing. A function is called with the whole `class`
+ *   attribute instead.
  * @param nodes - Nodes to search through.
  * @param shouldRecurse - Also consider child nodes.
  * @param limit - Maximum number of nodes to return.
- * @returns All nodes with the supplied `className`.
+ * @returns All nodes with the supplied class names.
  */
 export function getElementsByClassName(
     className: string | ((name: string) => boolean),
@@ -207,9 +214,37 @@ export function getElementsByClassName(
     shouldRecurse = true,
     limit: number = Number.POSITIVE_INFINITY,
 ): Element[] {
+    let isMatch = className;
+
+    if (typeof className === "string") {
+        const classNames = className.match(reClassNames);
+        if (!classNames) return [];
+
+        isMatch = (value: string | undefined) =>
+            value !== undefined &&
+            classNames.every((name) => {
+                for (
+                    let index = value.indexOf(name);
+                    index >= 0;
+                    index = value.indexOf(name, index + name.length)
+                ) {
+                    // At either edge charAt returns "", which is also a token boundary.
+                    if (
+                        classSeparators.includes(value.charAt(index - 1)) &&
+                        classSeparators.includes(
+                            value.charAt(index + name.length),
+                        )
+                    ) {
+                        return true;
+                    }
+                }
+                return false;
+            });
+    }
+
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The boolean callback only accepts nodes that pass isTag, but can also reject elements by class.
     return filter(
-        getAttribCheck("class", className),
+        getAttribCheck("class", isMatch),
         nodes,
         shouldRecurse,
         limit,
