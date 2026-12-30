@@ -21,11 +21,7 @@ describe("legacy", () => {
 
         it.each<[string, Parameters<typeof getElements>[0], AnyNode[]]>([
             ["an ID", { id: "a" }, [div]],
-            [
-                "any tag name (up to the limit)",
-                { tag_name: "*" },
-                [div, script],
-            ],
+            ["any tag name", { tag_name: "*" }, [div, script, p]],
             ["a tag name function", { tag_name: (name) => name === "p" }, [p]],
             ["a tag type", { tag_type: "script" }, [script]],
             [
@@ -40,7 +36,10 @@ describe("legacy", () => {
                 script.children,
             ],
         ])("returns the nodes with %s", (_name, options, expected) => {
-            expect(getElements(options, children, true, 2)).toEqual(expected);
+            expect(getElements(options, children, true)).toEqual(expected);
+            expect(getElements(options, children, true, 1)).toEqual([
+                expected[0],
+            ]);
         });
     });
 
@@ -87,12 +86,14 @@ describe("legacy", () => {
     });
 
     it("getElementsByTagName and getElementsByTagType return the matching nodes", () => {
-        const document = parseDocument("<div><p></p><script></script></div>");
-        const [p, script] = (document.children[0] as Element).children;
+        const document = parseDocument(
+            "<div><p></p><script></script><script></script></div>",
+        );
+        const [p, ...scripts] = (document.children[0] as Element).children;
 
         expect(getElementsByTagName("p", document)).toEqual([p]);
-        expect(getElementsByTagType(ElementType.Script, document)).toEqual([
-            script,
-        ]);
+        expect(getElementsByTagType(ElementType.Script, document)).toEqual(
+            scripts,
+        );
     });
 });
