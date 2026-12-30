@@ -48,13 +48,14 @@ describe("traversal", () => {
     });
 
     it("nextElementSibling and prevElementSibling skip text", () => {
-        const nodes = parseDOM("a<h1></h1>b<p></p>c");
-        const [, heading, , paragraph] = nodes;
+        // A script has a type of its own, but is an element as well.
+        const nodes = parseDOM("a<script></script>b<script></script>c");
+        const [, first, , second] = nodes;
 
-        expect(nextElementSibling(heading)).toBe(paragraph);
-        expect(nextElementSibling(paragraph)).toBeNull();
-        expect(previousElementSibling(paragraph)).toBe(heading);
-        expect(previousElementSibling(heading)).toBeNull();
+        expect(nextElementSibling(first)).toBe(second);
+        expect(nextElementSibling(second)).toBeNull();
+        expect(previousElementSibling(second)).toBe(first);
+        expect(previousElementSibling(first)).toBeNull();
     });
 
     describe("getAttributeValue", () => {
@@ -65,7 +66,11 @@ describe("traversal", () => {
     });
 
     describe("getName", () => {
-        it("returns the name of the element", () =>
-            expect(getName(parseDOM("<div>")[0] as Element)).toBe("div"));
+        it("returns the name of an element only", () => {
+            const [div, text] = parseDOM("<div></div>text");
+
+            expect(getName(div as Element)).toBe("div");
+            expect(getName(text as never)).toBeUndefined();
+        });
     });
 });

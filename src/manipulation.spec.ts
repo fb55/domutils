@@ -163,6 +163,10 @@ describe("manipulation", () => {
                 name: "replaceElement",
                 move: (div: Element, p: Element) => replaceElement(p, div),
             },
+            {
+                name: "replaceElement (with the node itself)",
+                move: (_div: Element, p: Element) => replaceElement(p, p),
+            },
         ])("$name should skip moving a node into itself", ({ move }) => {
             const html =
                 "<h1></h1><div><section><b></b><p>x</p><em></em></section></div><h2></h2>";

@@ -54,6 +54,7 @@ describe("stringify", () => {
     describe("textContent", () => {
         it("Correctly renders the text content", () => {
             expect(textContent(fixture[1])).toBe(" text   text ");
+            expect(textContent(deeplyNested)).toBe("ac");
         });
 
         it("Skips nodes appended while the text is read", () => {
@@ -117,12 +118,13 @@ describe("stringify", () => {
             const div = new Element("div", {}, [
                 new Text("hello"),
                 template,
-                new Text("world"),
+                new Document([new Text("world")]),
             ]);
 
             expect(innerText(new Document([div]))).toBe("helloworld");
             expect(innerText(div)).toBe("helloworld");
             expect(innerText(template)).toBe("");
+            expect(innerText(deeplyNested)).toBe("a");
         });
     });
 });

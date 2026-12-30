@@ -7,6 +7,7 @@ import {
     removeSubsets,
     uniqueSort,
 } from "./helpers.js";
+import { getElementsByTagName } from "./legacy.js";
 import { filter } from "./querying.js";
 
 /**
@@ -98,6 +99,10 @@ describe("helpers", () => {
         const [p, comment, a] = dom.children;
         const [text] = (p as Element).children;
         const otherDocument = parseDocument(markup);
+        const [deep] = getElementsByTagName(
+            "a",
+            parseDocument(`${"<div>".repeat(20_000)}<p></p><a></a>`),
+        );
 
         it.each([
             ["a node and itself", text, text, 0],
@@ -106,6 +111,7 @@ describe("helpers", () => {
             ["a comment and a later node", comment, a, 2],
             ["a node and an earlier one", comment, text, 4],
             ["a node and an earlier comment", a, comment, 4],
+            ["deeply nested nodes", deep, deep.prev as Element, 4],
             // This looped forever (#109).
             ["a node and its child", p, text, 10],
             ["a node and its parent", text, p, 20],
@@ -123,7 +129,7 @@ describe("helpers", () => {
             const [p, a] = dom.children as Element[];
             const [span] = p.children;
 
-            expect(uniqueSort([a, dom, span, root, p])).toStrictEqual([
+            expect(uniqueSort([p, a, dom, span, root, p])).toStrictEqual([
                 root,
                 dom,
                 p,
