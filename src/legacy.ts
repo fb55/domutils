@@ -117,6 +117,7 @@ function compileTest(options: TestElementOpts): TestType | null {
             : getAttribCheck(key, value),
     );
 
+    // oxlint-disable-next-line unicorn/no-array-callback-reference -- `combineFuncs` ignores the index and the array.
     return funcs.length === 0 ? null : funcs.reduce(combineFuncs);
 }
 
@@ -220,7 +221,7 @@ export function getElementsByClassName(
         const classNames = className.match(reClassNames);
         if (!classNames) return [];
 
-        isMatch = (value: string | undefined) =>
+        isMatch = (value: string | undefined): boolean =>
             value !== undefined &&
             classNames.every((name) => {
                 for (

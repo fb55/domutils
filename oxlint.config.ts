@@ -80,38 +80,24 @@ export default defineConfig({
         eqeqeq: ["error", "smart"],
         "one-var": ["error", "never"],
         "func-style": ["error", "declaration", { allowTypeAnnotation: true }],
-        // In a module, a function declared in a block is scoped to that block.
+        // Contradicts func-style, which asks for declarations. In a module, one in a block is scoped to that block.
         "no-inner-declarations": [
             "error",
             "functions",
             { blockScopedFunctions: "allow" },
         ],
-        "prefer-arrow-callback": ["error", { allowNamedFunctions: true }],
         "prefer-destructuring": ["error", { object: true, array: false }],
-        "capitalized-comments": [
-            "error",
-            "always",
-            // (Lines continuing a comment continue its sentence.)
-            { ignorePattern: "oxfmt-ignore", ignoreConsecutiveComments: true },
-        ],
         yoda: ["error", "never"],
         curly: ["error", "multi-line"],
         "no-unused-vars": [
             "error",
             { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
         ],
-        "unicorn/numeric-separators-style": [
-            "error",
-            { hexadecimal: { onlyIfContainsSeparator: true } },
-        ],
         "typescript/explicit-member-accessibility": [
             "error",
             { accessibility: "no-public" },
         ],
-        "typescript/explicit-function-return-type": [
-            "error",
-            { allowExpressions: true },
-        ],
+        "typescript/explicit-function-return-type": "error",
         "typescript/no-confusing-void-expression": [
             "error",
             { ignoreArrowShorthand: true },
@@ -119,10 +105,6 @@ export default defineConfig({
         "typescript/no-unnecessary-condition": [
             "error",
             { allowConstantLoopConditions: "only-allowed-literals" },
-        ],
-        "typescript/switch-exhaustiveness-check": [
-            "error",
-            { considerDefaultExhaustiveForUnions: true },
         ],
         "vitest/consistent-test-filename": [
             "error",
@@ -188,22 +170,10 @@ export default defineConfig({
 
         // Array offsets, traversal limits, and position flags are intentional literals.
         ...off("no-magic-numbers", "id-length"),
-        // Passing these callbacks directly avoids wrapper functions.
-        ...off("unicorn/no-array-callback-reference"),
         // Null is part of the public traversal and query APIs.
         ...off("unicorn/no-null"),
         // Modern syntax and the runtime's features are fine.
-        ...off(
-            "no-continue",
-            "no-ternary",
-            "no-nested-ternary",
-            "unicorn/no-nested-ternary",
-            "promise/avoid-new",
-            "node/no-sync",
-            "import/no-nodejs-modules",
-        ),
-        // Use the type-aware rule so returning an existing promise also counts.
-        "require-await": "off",
+        ...off("no-continue", "no-ternary", "import/no-nodejs-modules"),
         "typescript/require-await": "error",
         // Sizes, and orders that do not follow the code's structure.
         ...off(
@@ -211,35 +181,23 @@ export default defineConfig({
             "max-statements",
             "max-lines",
             "max-lines-per-function",
-            "max-classes-per-file",
-            "unicorn/max-nested-calls",
             "sort-keys",
-            "no-inline-comments",
             "init-declarations",
         ),
-        // Title capitalization and test padding do not affect assertions.
-        ...off(
-            "vitest/prefer-lowercase-title",
-            "vitest/padding-around-test-blocks",
-        ),
+        // Title capitalization does not affect assertions.
+        ...off("vitest/prefer-lowercase-title"),
         // Oxfmt orders imports. Leave export order and module structure to each file.
         ...off(
             "sort-imports",
             "import/consistent-type-specifier-style",
             "import/no-named-export",
-            "import/prefer-default-export",
             "import/group-exports",
             "import/exports-last",
         ),
-        // The formatter writes hex digits in lowercase.
+        // Contradicts oxfmt, which writes hex digits in lowercase.
         ...off("unicorn/number-literal-case"),
-        // TypeScript declares types for parameters, returns, yields, and throws.
-        ...off(
-            "jsdoc/require-param-type",
-            "jsdoc/require-returns-type",
-            "jsdoc/require-yields-type",
-            "jsdoc/require-throws-type",
-        ),
+        // TypeScript declares types for parameters and returns.
+        ...off("jsdoc/require-param-type", "jsdoc/require-returns-type"),
         // Keep existing parameter types.
         ...off("typescript/prefer-readonly-parameter-types"),
         // Keep Vitest's explicit imports and direct assertions.
@@ -248,9 +206,10 @@ export default defineConfig({
             "vitest/no-importing-vitest-globals",
             "vitest/prefer-describe-function-title",
         ),
-        // Existing suites share setup and use structural assertions.
+        // Contradicts vitest/require-hook, which asks for setup in hooks.
+        ...off("vitest/no-hooks"),
+        // Existing suites use structural assertions.
         ...off(
-            "vitest/no-hooks",
             "vitest/prefer-strict-equal",
             "vitest/max-expects",
             "vitest/prefer-to-be-truthy",
@@ -289,12 +248,11 @@ export default defineConfig({
             },
         },
         {
-            // Test helpers use inferred return types, mock types, and fixture casts.
+            // Test helpers use inferred return types and fixture casts.
             files: ["**/*.spec.ts"],
             rules: off(
                 "typescript/explicit-function-return-type",
                 "typescript/no-unsafe-type-assertion",
-                "vitest/require-mock-type-parameters",
                 "unicorn/consistent-function-scoping",
             ),
         },

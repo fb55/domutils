@@ -131,7 +131,7 @@ describe("querying", () => {
 
     describe("find", () => {
         it("should return no nodes for a zero limit", () => {
-            const test = vi.fn(() => true);
+            const test = vi.fn<() => boolean>(() => true);
 
             expect(find(test, someDeepNodes, true, 0)).toEqual([]);
             expect(test).not.toHaveBeenCalled();
