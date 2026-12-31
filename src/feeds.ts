@@ -275,16 +275,18 @@ function getAuthorEmail(author: Element): string {
  * @returns The parsed feed.
  */
 function getRssFeed(feedRoot: Element, items: Element[]): Feed {
-    const childs = getOneElement("channel", feedRoot.children)?.children ?? [];
+    const channel = getOneElement("channel", feedRoot.children);
+    const childs = channel?.children ?? [];
+    const isRdf = feedRoot.name === "rdf:RDF";
 
     const feed: Feed = {
         type: feedRoot.name.slice(0, 3),
-        id: "",
+        id: isRdf ? (channel?.attribs["rdf:about"] ?? "") : "",
         items: items.map((item: Element) => {
             const { children } = item;
             const entry: FeedItem = { media: getMediaElements(children) };
             addConditionally(entry, "id", "guid", children);
-            if (!entry.id && feedRoot.name === "rdf:RDF") {
+            if (!entry.id && isRdf) {
                 const about = item.attribs["rdf:about"];
                 if (about) entry.id = about;
             }

@@ -53,6 +53,20 @@ describe("getFeed", () => {
         expect(feed?.items[0].media).toHaveLength(2);
     });
 
+    it("uses the channel's rdf:about as the feed id only in RDF feeds", () => {
+        const channel =
+            '<channel rdf:about="urn:example:feed"><link>https://example.org/</link></channel>';
+        function id(xml: string) {
+            return getFeed(parseDocument(xml, { xmlMode: true }).children)?.id;
+        }
+
+        expect(id(`<rdf:RDF>${channel}</rdf:RDF>`)).toBe("urn:example:feed");
+        expect(
+            id('<rdf:RDF><channel/><item rdf:about="item"/></rdf:RDF>'),
+        ).toBe("");
+        expect(id(`<rss>${channel}</rss>`)).toBe("");
+    });
+
     it("uses rdf:about as the id only in RDF feeds and without a guid", () => {
         const items = `<item rdf:about="a"><guid>g</guid></item><item rdf:about="b"/>`;
         function ids(xml: string) {
