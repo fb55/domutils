@@ -69,8 +69,8 @@ describe("getFeed", () => {
     });
 
     it("reads the channel's dc:date when there is no lastBuildDate", () => {
-        function updated(channel: string) {
-            const xml = `<rdf:RDF><channel>${channel}</channel><item><dc:date>2026-01-01T00:00:00Z</dc:date></item></rdf:RDF>`;
+        function updated(channel: string, root = "rdf:RDF") {
+            const xml = `<${root}><channel>${channel}</channel></${root}>`;
             return getFeed(parseDocument(xml, { xmlMode: true }).children)
                 ?.updated;
         }
@@ -83,7 +83,7 @@ describe("getFeed", () => {
             ),
         ).toStrictEqual(new Date("2026-01-03T00:00:00Z"));
         // The date of an item is not the date of the feed.
-        expect(updated("")).toBeUndefined();
+        expect(updated(`<item>${dcDate}</item>`, "rss")).toBeUndefined();
     });
 });
 
