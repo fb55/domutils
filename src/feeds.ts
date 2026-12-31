@@ -308,7 +308,7 @@ function getRssFeed(feedRoot: Element, items: Element[]): Feed {
         feed.updated = new Date(updated);
     }
 
-    addConditionally(feed, "author", "managingEditor", childs, true);
+    addConditionally(feed, "author", "managingEditor", childs);
 
     return feed;
 }
@@ -409,16 +409,11 @@ function getAtomLink(nodes: AnyNode[]): string | undefined {
  *
  * @param tagName - Tag name to look for.
  * @param where - Node to search in.
- * @param shouldRecurse - Whether to recurse into child nodes.
  * @returns The text content of the element.
  */
-function fetch(
-    tagName: string,
-    where: AnyNode | AnyNode[],
-    shouldRecurse = false,
-): string {
+function fetch(tagName: string, where: AnyNode[]): string {
     return trimCopy(
-        textContent(getElementsByTagName(tagName, where, shouldRecurse, 1)),
+        textContent(getElementsByTagName(tagName, where, false, 1)),
     );
 }
 
@@ -441,16 +436,14 @@ function trimCopy(text: string): string {
  * @param property - Property name.
  * @param tagName - Tag name that contains the conditionally added property.
  * @param where - Element to search for the property.
- * @param shouldRecurse - Whether to recurse into child nodes.
  */
 function addConditionally<Key extends PropertyKey>(
     object: Partial<Record<Key, string>>,
     property: Key,
     tagName: string,
     where: AnyNode[],
-    shouldRecurse = false,
 ): void {
-    const value = fetch(tagName, where, shouldRecurse);
+    const value = fetch(tagName, where);
     if (value) object[property] = value;
 }
 

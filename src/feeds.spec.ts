@@ -31,6 +31,24 @@ describe("getFeed", () => {
         expect(feed).toMatchSnapshot();
     });
 
+    it("reads the RSS editor from the channel, not an embedded source", () => {
+        const item =
+            '<item><ext:source xmlns:ext="urn:source"><managingEditor>other@example.com</managingEditor></ext:source></item>';
+        const editor = "<managingEditor>feed@example.com</managingEditor>";
+        function read(xml: string) {
+            return getFeed(
+                parseDocument(`<rss><channel>${xml}</channel></rss>`, {
+                    xmlMode: true,
+                }).children,
+            );
+        }
+
+        expect([read(item + editor)?.author, read(item)?.author]).toEqual([
+            "feed@example.com",
+            undefined,
+        ]);
+    });
+
     it("treats a nested item as part of the outer one", () => {
         const n = 100;
         const xml = `<rss><channel>${"<item><title>i</title>".repeat(n)}${'<media:content url="u" />'.repeat(n)}${"</item>".repeat(n)}</channel></rss>`;
