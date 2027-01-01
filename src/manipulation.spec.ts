@@ -16,7 +16,6 @@ import {
     removeElement,
     replaceElement,
 } from "./manipulation.js";
-import { getOuterHTML } from "./stringify.js";
 
 function parseDOM(markup: string) {
     return parseDocument(markup).children;
@@ -341,8 +340,7 @@ describe("manipulation", () => {
                 expect(next.prev).toBe(node);
             }
 
-            // oxlint-disable-next-line typescript/no-deprecated -- Compare the serialized document with its source.
-            expect(getOuterHTML(document_)).toBe(html);
+            expect(document_).toEqual(parseDocument(html));
         });
 
         it("should skip moving a node with constructor children into itself", () => {

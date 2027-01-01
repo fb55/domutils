@@ -1,4 +1,3 @@
-import renderHTML, { type DomSerializerOptions } from "dom-serializer";
 import { ElementType } from "domelementtype";
 import {
     type AnyNode,
@@ -8,34 +7,6 @@ import {
     isTag,
     isText,
 } from "domhandler";
-
-/**
- * @category Stringify
- * @deprecated Use the `dom-serializer` module directly.
- * @param node - Node to get the outer HTML of.
- * @param options - Options for serialization.
- * @returns `node`'s outer HTML.
- */
-export function getOuterHTML(
-    node: AnyNode | ArrayLike<AnyNode>,
-    options?: DomSerializerOptions,
-): string {
-    return renderHTML(node, options);
-}
-
-/**
- * @category Stringify
- * @deprecated Use the `dom-serializer` module directly.
- * @param node - Node to get the inner HTML of.
- * @param options - Options for serialization.
- * @returns `node`'s inner HTML.
- */
-export function getInnerHTML(
-    node: AnyNode,
-    options?: DomSerializerOptions,
-): string {
-    return hasChildren(node) ? renderHTML(node.children, options) : "";
-}
 
 /**
  * Get a node's inner text. Same as `textContent`, but inserts newlines for `<br>` tags. Ignores comments.
