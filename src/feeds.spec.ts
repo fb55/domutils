@@ -20,6 +20,7 @@ function parseHtml(xml: string) {
 }
 
 describe("getFeed", () => {
+    // oxlint-disable-next-line node/no-sync -- The suite lists its documents while it loads.
     it.each(fs.readdirSync(documents))("%s", async (name) => {
         const file = await fs.promises.readFile(
             path.join(documents, name),

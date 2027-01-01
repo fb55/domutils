@@ -31,7 +31,7 @@ describe("own attributes", () => {
 
     it("passes undefined for missing attributes to predicates", () => {
         const element = new Element("div", {});
-        const predicate = vi.fn(() => false);
+        const predicate = vi.fn<() => boolean>(() => false);
         getElements({ toString: predicate }, [element], true);
 
         // oxlint-disable-next-line unicorn/no-useless-undefined -- The predicate receives an explicit `undefined`.

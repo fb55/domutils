@@ -117,7 +117,9 @@ function compileTest(options: TestElementOpts): TestType | null {
             : getAttribCheck(key, value),
     );
 
-    return funcs.length === 0 ? null : funcs.reduce(combineFuncs);
+    return funcs.length === 0
+        ? null
+        : funcs.reduce((first, second) => combineFuncs(first, second));
 }
 
 /**
@@ -220,7 +222,7 @@ export function getElementsByClassName(
         const classNames = className.match(reClassNames);
         if (!classNames) return [];
 
-        isMatch = (value: string | undefined) =>
+        isMatch = (value: string | undefined): boolean =>
             value !== undefined &&
             classNames.every((name) => {
                 for (
