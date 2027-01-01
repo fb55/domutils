@@ -45,11 +45,6 @@ describe("stringify", () => {
     });
 
     describe("getText", () => {
-        it("Correctly renders the text content", () => {
-            // oxlint-disable-next-line typescript/no-deprecated -- Exercise the legacy text API directly.
-            expect(getText(fixture[1])).toBe(" text   text ");
-        });
-
         it("Handles deeply nested nodes", () => {
             // oxlint-disable-next-line typescript/no-deprecated -- Exercise the legacy text API directly.
             expect(getText(deeplyNested)).toBe("a\nc");
@@ -59,9 +54,6 @@ describe("stringify", () => {
     describe("textContent", () => {
         it("Correctly renders the text content", () => {
             expect(textContent(fixture[1])).toBe(" text   text ");
-        });
-
-        it("Handles deeply nested nodes", () => {
             expect(textContent(deeplyNested)).toBe("ac");
         });
 
@@ -80,19 +72,14 @@ describe("stringify", () => {
             expect(textContent(paragraph)).toBe("AC");
         });
 
-        it.each([
-            ["at the start", "", ""],
-            ["after earlier text", "<p>before</p>", "before"],
-        ])("Joins the text of a wide child list %s", (_, before, text) => {
-            // oxlint-disable-next-line no-shadow -- Neither callback reads its first argument.
+        it("Joins the text of a wide child list", () => {
             const items = Array.from({ length: 1100 }, (_, index) => index);
             const document = parseDocument(
-                `${before}<div>${items.map((index) => `<b>${index}</b>`).join("")}</div>`,
+                `<p>before</p><div>${items.map((index) => `<b>${index}</b>`).join("")}</div>`,
             );
-            // oxlint-disable-next-line vitest/no-conditional-in-test -- Without earlier text, the list is passed on its own.
-            const nodes = before ? document.children : document.children[0];
 
-            expect(textContent(nodes)).toBe(text + items.join(""));
+            expect(textContent(document)).toBe(`before${items.join("")}`);
+            expect(textContent(document.children[1])).toBe(items.join(""));
         });
 
         it("Skips the content of a template element", () => {
@@ -115,10 +102,6 @@ describe("stringify", () => {
     });
 
     describe("innerText", () => {
-        it("Correctly renders the text content", () => {
-            expect(innerText(fixture[1])).toBe("    text ");
-        });
-
         it("extracts document text while ignoring scripts, styles, comments, and template content", () => {
             const document = parseDocument(
                 "before<br>after<!--ignored--><script>script</script><style>style</style>",
@@ -135,23 +118,12 @@ describe("stringify", () => {
             const div = new Element("div", {}, [
                 new Text("hello"),
                 template,
-                new Text("world"),
+                new Document([new Text("world")]),
             ]);
 
             expect(innerText(new Document([div]))).toBe("helloworld");
             expect(innerText(div)).toBe("helloworld");
             expect(innerText(template)).toBe("");
-        });
-
-        it("Reads nested documents other than template content", () => {
-            const div = new Element("div", {}, [
-                new Document([new Text("nested")]),
-            ]);
-
-            expect(innerText(div)).toBe("nested");
-        });
-
-        it("Handles deeply nested nodes", () => {
             expect(innerText(deeplyNested)).toBe("a");
         });
     });

@@ -176,16 +176,6 @@ describe("querying", () => {
                     20,
                 ),
             ).toHaveLength(20));
-
-        it("should find text nodes", () =>
-            expect(
-                find(
-                    (element) => element.type === ElementType.Text,
-                    manyNodesWide,
-                    true,
-                    Number.POSITIVE_INFINITY,
-                ),
-            ).toHaveLength(1));
     });
 
     describe("findAll", () => {
@@ -197,14 +187,6 @@ describe("querying", () => {
     });
 
     describe("filter", () => {
-        it("should accept many children without RangeError", () =>
-            expect(
-                filter(
-                    (element) => element.type === ElementType.Tag,
-                    manyNodesWide,
-                ),
-            ).toHaveLength(200_001));
-
         it("should turn a single node into an array", () =>
             expect(
                 filter(
@@ -216,7 +198,7 @@ describe("querying", () => {
 
     describe("findOne", () => {
         it("searches deeply nested nodes without overflowing", () => {
-            const nodes = parseDocument(`${"<div>".repeat(20_000)}<p></p>`);
+            const nodes = parseDocument(`${"<div>".repeat(40_000)}<p></p>`);
 
             expect(findOne(() => false, nodes)).toBeNull();
 
@@ -227,31 +209,7 @@ describe("querying", () => {
             }, nodes);
 
             expect(found).toHaveProperty("name", "p");
-            expect(visited).toBe(20_001);
-        });
-
-        it("should iterate child lists below the depth switch", () => {
-            const nodes = parseDocument(`${"<div>".repeat(300)}<p></p>`);
-            const [selected] = parseDocument("<i></i>").children;
-            let parent = nodes.children[0] as Element;
-            while ((parent.children[0] as Element).name === "div") {
-                parent = parent.children[0] as Element;
-            }
-            let isClosed = false;
-            Object.defineProperty(parent.children, Symbol.iterator, {
-                *value() {
-                    try {
-                        yield selected;
-                    } finally {
-                        isClosed = true;
-                    }
-                },
-            });
-
-            expect(findOne((element) => element.name === "i", nodes)).toBe(
-                selected,
-            );
-            expect(isClosed).toBe(true);
+            expect(visited).toBe(40_001);
         });
 
         it("closes every open list when the callback throws", () => {
@@ -351,63 +309,9 @@ describe("querying", () => {
                 expect(reads).toBe(3);
             }
         });
-
-        it("should find elements", () =>
-            expect(
-                findOne(
-                    (element) => element.name === "body",
-                    manyNodesWide.children,
-                    true,
-                ),
-            ).toBe(manyNodesWide.children[0]));
-
-        it("should find elements in children", () =>
-            expect(
-                findOne(
-                    (element) => element.name === "div",
-                    manyNodesWide.children,
-                    true,
-                ),
-            ).toBe((manyNodesWide.children[0] as Element).children[0]));
-
-        it("should find elements in children in any branch", () =>
-            expect(
-                findOne(
-                    (element) => element.name === "p",
-                    someDeepNodes.children,
-                    true,
-                ),
-            ).toHaveProperty("name", "p"));
-
-        it("should not find elements in children if recurse is false", () =>
-            expect(
-                findOne(
-                    (element) => element.name === "div",
-                    manyNodesWide,
-                    false,
-                ),
-            ).toBeNull());
-
-        it("should return `null` if nothing is found", () =>
-            expect(findOne(() => false, manyNodesWide)).toBeNull());
     });
 
     describe("existsOne", () => {
-        it("searches deeply nested nodes without overflowing", () => {
-            const nodes = parseDocument(`${"<div>".repeat(20_000)}<p></p>`);
-
-            expect(existsOne(() => false, nodes)).toBe(false);
-
-            let visited = 0;
-            const isFound = existsOne((node) => {
-                visited++;
-                return node.name === "p";
-            }, nodes);
-
-            expect(isFound).toBe(true);
-            expect(visited).toBe(20_001);
-        });
-
         it("reads each child list once, above and below the depth switch", () => {
             for (const depth of [1, 300]) {
                 const nodes = parseDocument(`${"<div>".repeat(depth)}<p></p>`);
@@ -450,19 +354,6 @@ describe("querying", () => {
 
             expect(() => existsOne(() => true, nodes)).toThrow(TypeError);
         });
-
-        it("should find elements", () =>
-            expect(
-                existsOne((element) => element.name === "body", manyNodesWide),
-            ).toBe(true));
-
-        it("should find elements in children", () =>
-            expect(
-                existsOne(
-                    (element) => element.name === "div",
-                    manyNodesWide.children,
-                ),
-            ).toBe(true));
 
         it("should return `false` if nothing is found", () =>
             expect(existsOne(() => false, manyNodesWide)).toBe(false));

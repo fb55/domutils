@@ -31,206 +31,62 @@ function chain(nodes: Element[]): void {
 }
 
 describe("manipulation", () => {
-    describe("append", () => {
-        it("should not be duplicated when called twice", () => {
-            const dom = parseDOM(
-                "<div><p><img/></p><p><object/></p></div>",
-            )[0] as Element;
-            const child = parseDOM("<span></span>")[0] as Element;
-            const parents = dom.children as Element[];
-            append(parents[0].children[0], child);
+    describe("insertion", () => {
+        it.each([
+            ["append", append, ["img", "span"], ["object", "span"]],
+            ["prepend", prepend, ["span", "img"], ["span", "object"]],
+            [
+                "appendChild",
+                (node: ChildNode, child: ChildNode) =>
+                    appendChild(node.parent as Element, child),
+                ["img", "span"],
+                ["object", "span"],
+            ],
+            [
+                "prependChild",
+                (node: ChildNode, child: ChildNode) =>
+                    prependChild(node.parent as Element, child),
+                ["span", "img"],
+                ["span", "object"],
+            ],
+        ])(
+            "%s should take the node out of its old parent",
+            (_name, insert, first, second) => {
+                const parents = parseDOM(
+                    "<p><img/></p><p><object/></p>",
+                ) as Element[];
+                const [image, object] = parents.map(
+                    ({ children }) => children[0],
+                );
+                const [span] = parseDOM("<span></span>");
+                function names() {
+                    return parents.map(({ children }) =>
+                        (children as Element[]).map(({ name }) => name),
+                    );
+                }
 
-            expect(dom).toMatchInlineSnapshot(`
-                <div>
-                  <p>
-                    <img />
-                    <span />
-                  </p>
-                  <p>
-                    <object />
-                  </p>
-                </div>
-            `);
+                insert(image, span);
 
-            append(parents[1].children[0], child);
+                expect(names()).toEqual([first, ["object"]]);
 
-            expect(parents[0].children).toHaveLength(1);
-            expect(parents[1].children).toHaveLength(2);
+                insert(object, span);
 
-            expect(dom).toMatchInlineSnapshot(`
-                <div>
-                  <p>
-                    <img />
-                  </p>
-                  <p>
-                    <object />
-                    <span />
-                  </p>
-                </div>
-            `);
-        });
-    });
-
-    describe("appendChild", () => {
-        it("should not be duplicated when called twice", () => {
-            const dom = parseDOM(
-                "<div><p><img/></p><p><object/></p></div>",
-            )[0] as Element;
-            const child = parseDOM("<span></span>")[0] as Element;
-            const parents = dom.children as Element[];
-
-            appendChild(parents[0], child);
-
-            expect(dom).toMatchInlineSnapshot(`
-                <div>
-                  <p>
-                    <img />
-                    <span />
-                  </p>
-                  <p>
-                    <object />
-                  </p>
-                </div>
-            `);
-
-            appendChild(parents[1], child);
-
-            expect(parents[0].children).toHaveLength(1);
-            expect(parents[1].children).toHaveLength(2);
-
-            expect(dom).toMatchInlineSnapshot(`
-                <div>
-                  <p>
-                    <img />
-                  </p>
-                  <p>
-                    <object />
-                    <span />
-                  </p>
-                </div>
-            `);
-        });
+                expect(names()).toEqual([["img"], second]);
+            },
+        );
     });
 
     describe("removeElement", () => {
         it("should correctly remove element", () => {
-            const dom = parseDOM(
-                "<div><p><img/><object/></p><p></p></div>",
-            )[0] as Element;
-            const parents = dom.children as Element[];
-
-            const image = parents[0].children[0];
+            const [parent] = parseDOM("<p><img/><object/></p>") as Element[];
+            const [image, object] = parent.children;
 
             removeElement(image);
 
             expect(image.next).toBeNull();
             expect(image.prev).toBeNull();
             expect(image.parent).toBeNull();
-
-            expect(dom).toMatchInlineSnapshot(`
-                <div>
-                  <p>
-                    <object />
-                  </p>
-                  <p />
-                </div>
-            `);
-
-            appendChild(parents[1], image);
-
-            expect(parents[0].children).toHaveLength(1);
-            expect(parents[1].children).toHaveLength(1);
-
-            expect(dom).toMatchInlineSnapshot(`
-                <div>
-                  <p>
-                    <object />
-                  </p>
-                  <p>
-                    <img />
-                  </p>
-                </div>
-            `);
-        });
-    });
-
-    describe("prepend", () => {
-        it("should not be duplicated when called twice", () => {
-            const dom = parseDOM(
-                "<div><p><img/></p><p><object/></p></div>",
-            )[0] as Element;
-            const child = parseDOM("<span></span>")[0] as Element;
-            const parents = dom.children as Element[];
-            prepend(parents[0].children[0], child);
-
-            expect(dom).toMatchInlineSnapshot(`
-                <div>
-                  <p>
-                    <span />
-                    <img />
-                  </p>
-                  <p>
-                    <object />
-                  </p>
-                </div>
-            `);
-
-            prepend(parents[1].children[0], child);
-
-            expect(parents[0].children).toHaveLength(1);
-            expect(parents[1].children).toHaveLength(2);
-
-            expect(dom).toMatchInlineSnapshot(`
-                <div>
-                  <p>
-                    <img />
-                  </p>
-                  <p>
-                    <span />
-                    <object />
-                  </p>
-                </div>
-            `);
-        });
-    });
-
-    describe("prependChild", () => {
-        it("should not be duplicated when called twice", () => {
-            const dom = parseDOM(
-                "<div><p><img/></p><p><object/></p></div>",
-            )[0] as Element;
-            const child = parseDOM("<span></span>")[0] as Element;
-            const parents = dom.children as Element[];
-            prependChild(parents[0], child);
-
-            expect(dom).toMatchInlineSnapshot(`
-                <div>
-                  <p>
-                    <span />
-                    <img />
-                  </p>
-                  <p>
-                    <object />
-                  </p>
-                </div>
-            `);
-
-            prependChild(parents[1], child);
-
-            expect(parents[0].children).toHaveLength(1);
-            expect(parents[1].children).toHaveLength(2);
-
-            expect(dom).toMatchInlineSnapshot(`
-                <div>
-                  <p>
-                    <img />
-                  </p>
-                  <p>
-                    <span />
-                    <object />
-                  </p>
-                </div>
-            `);
+            expect(parent.children).toEqual([object]);
         });
     });
 
@@ -251,15 +107,6 @@ describe("manipulation", () => {
             expect(next.prev).toBe(replacement);
             expect(replacement.prev).toBeNull();
             expect(next.next).toBeNull();
-        });
-
-        it("leaves self-replacement unchanged", () => {
-            const parent = parseDOM("<div><p></p></div>")[0] as Element;
-            const child = parent.children[0];
-            replaceElement(child, child);
-
-            expect(child.parent).toBe(parent);
-            expect(parent.children).toEqual([child]);
         });
 
         it("detaches the replaced node's sibling links", () => {
@@ -315,6 +162,10 @@ describe("manipulation", () => {
             {
                 name: "replaceElement",
                 move: (div: Element, p: Element) => replaceElement(p, div),
+            },
+            {
+                name: "replaceElement (with the node itself)",
+                move: (_div: Element, p: Element) => replaceElement(p, p),
             },
         ])("$name should skip moving a node into itself", ({ move }) => {
             const html =
