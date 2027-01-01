@@ -117,8 +117,9 @@ function compileTest(options: TestElementOpts): TestType | null {
             : getAttribCheck(key, value),
     );
 
-    // oxlint-disable-next-line unicorn/no-array-callback-reference -- `combineFuncs` ignores the index and the array.
-    return funcs.length === 0 ? null : funcs.reduce(combineFuncs);
+    return funcs.length === 0
+        ? null
+        : funcs.reduce((first, second) => combineFuncs(first, second));
 }
 
 /**
