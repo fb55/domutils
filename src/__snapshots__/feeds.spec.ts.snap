@@ -27,7 +27,7 @@ exports[`getFeed > Atom_Example.xml 1`] = `
 
 exports[`getFeed > RDF_Example.xml 1`] = `
 {
-  "id": "",
+  "id": "https://github.com/fb55/htmlparser2/",
   "items": [
     {
       "description": "Great test content<br>A link: <a href="http://github.com">Github</a>",

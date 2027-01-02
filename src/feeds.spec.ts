@@ -54,19 +54,20 @@ describe("getFeed", () => {
         expect(feed?.items[0].media).toHaveLength(2);
     });
 
-    it("uses rdf:about as the id only in RDF feeds and without a guid", () => {
-        const items = `<item rdf:about="a"><guid>g</guid></item><item rdf:about="b"/>`;
-        function ids(xml: string) {
-            return getFeed(
-                parseDocument(xml, { xmlMode: true }).children,
-            )?.items.map(({ id }) => id);
-        }
+    const items =
+        '<item rdf:about="a"><guid>g</guid></item><item rdf:about="b"/>';
+    const channel = '<channel rdf:about="feed"><link>home</link></channel>';
+    const rss = `<rss><channel rdf:about="feed">${items}</channel></rss>`;
 
-        expect(ids(`<rdf:RDF>${items}</rdf:RDF>`)).toStrictEqual(["g", "b"]);
-        expect(ids(`<rss><channel>${items}</channel></rss>`)).toStrictEqual([
-            "g",
-            undefined,
-        ]);
+    it.each([
+        [`<rdf:RDF>${channel}${items}</rdf:RDF>`, "feed", "b"],
+        [`<rdf:RDF><channel/>${items}</rdf:RDF>`, "", "b"],
+        [rss, "", undefined],
+    ] as const)("reads ids from %s", (xml, feedId, itemId) => {
+        const feed = getFeed(parseDocument(xml, { xmlMode: true }).children);
+
+        expect(feed?.id).toBe(feedId);
+        expect(feed?.items.map(({ id }) => id)).toStrictEqual(["g", itemId]);
     });
 
     it("reads the channel's dc:date when there is no lastBuildDate", () => {
